@@ -886,7 +886,7 @@ class Terminal:
             if interactive and not n.get("label") and not n.get("labelled_by"):
                 self._warn(f"interactive {role} without a label (§7.7)")
             if n.get("protected") and "value" in n:
-                self._error("protected node carries a value (§7.3, §13.3)")
+                self._error("protected node carries a value (§7.3, §12.3)")
             b = n.get("bounds")
             if b is not None:
                 if not (isinstance(b, list) and len(b) == 4 and all(isinstance(x, int) and x >= 0 for x in b)):

@@ -62,9 +62,6 @@ with Terminal(["fzf"], isolate=True) as t:
 
 The harness's own tests: `python3 harness/test_osc508term.py`.
 
-The socket transport (spec §10) isn't implemented, so programs that take
-actions only over the socket can't be driven with actions here.
-
 ## The demo program
 
 `demo/list.py` is a filterable list with click, focus and `set_value`, which
