@@ -47,13 +47,14 @@ with search() as t:
         t.settle()
         r.check("cargo build" in t.focused()["label"], "focus action moves to cargo build")
     else:
-        r.note("options list actions but mode 2509 isn't set: atuin takes actions over the socket only")
+        r.check(not any(n.get("actions") for n in t.find_all("option")),
+                "offers no actions in-band, since they'd arrive only over the socket")
     if t.modes.get(2510):
         t.act(t.find("textbox"), "set_value", value={"value": "git"})
         t.settle()
         r.check("git status" in t.focused().get("label", ""), "set_value replaces the query")
     else:
-        r.note("the textbox lists set_value but mode 2510 isn't set: socket only")
+        r.check(not t.find("textbox").get("actions"), "offers no set_value in-band either")
     t.keys("<esc>")
     t.close()
     r.problems("fullscreen", t)

@@ -86,10 +86,10 @@ python3 e2e/run_all.py
 ```
 program   result  time  spec errors  warnings
 --------  ------  ----  -----------  --------
-atuin     pass    30s   1            1
+atuin     pass    30s   0            0
 demo      pass    5s    0            0
-fzf       pass    6s    2            1
-lazygit   pass    5s    1            1
+fzf       pass    6s    0            0
+lazygit   pass    6s    0            1
 opencode  pass    17s   0            0
 zellij    pass    4s    0            1
 ```
@@ -106,13 +106,20 @@ run `demo/list.py` (or any of the programs) inside them with VoiceOver on.
 
 ### What the harness found
 
-- The Go library splits big updates without the chunk index `n` (spec §3.3),
-  which zellij used to drop. Affects fzf and lazygit.
-- fzf and atuin reset mode 2508 at exit without draining (§6.6) when they ran
-  fullscreen, and drain with a cursor position report instead of DA1 inline.
-- atuin lists actions on its nodes but doesn't set modes 2509 or 2510, because
-  its actions arrive over the socket.
+Still open:
+
 - lazygit's Confirm and Cancel buttons and zellij's tabs have no bounds.
+
+Fixed on 21 December 2026:
+
+- The Go library split big updates without the chunk index `n` (spec §3.3),
+  which zellij used to drop. This affected fzf and lazygit.
+- fzf and atuin reset mode 2508 at exit without draining (§6.6) when they ran
+  fullscreen, and fzf drained with a cursor position report instead of DA1
+  inline. Both libraries now drain with DA1 on every exit.
+- atuin listed actions on its nodes without setting modes 2509 or 2510, because
+  its actions arrive over the socket. The Rust library now lists actions in an
+  in-band tree only while a socket connection is up.
 
 ## Status
 
@@ -126,7 +133,7 @@ Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`.
 | zellij | multiplexer | | in-band, composes panes | offset and clipped | routed to panes |
 | lazygit | program | Go | in-band | sent | numeric, text |
 | fzf | program | Go | in-band | sent | numeric, text |
-| atuin | program | Rust | in-band trees, socket actions | sent | socket only |
+| atuin | program | Rust | in-band trees, socket actions | sent | socket only, offered only when connected |
 | opencode | program | TypeScript | in-band | sent | numeric, text |
 | OpenTUI | library | | | | |
 
