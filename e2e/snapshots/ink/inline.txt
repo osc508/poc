@@ -1,0 +1,9 @@
+# name=Tasks region={"rows":10,"cursor":9}
+- group "Tasks"
+  * textbox "New task" placeholder="What needs doing?" actions=focus,set_value sel=0-0 @[2,1,36,1]
+  - group "Tasks" @[2,2,36,3]
+    - checkbox "Water the plants" checked=false actions=click,focus @[2,2,36,1]
+    - checkbox "Fix the bike" checked=true actions=click,focus @[2,3,36,1]
+    - checkbox "Call the library" checked=false actions=click,focus @[2,4,36,1]
+  - status value="1 of 3 done" @[2,6,36,1]
+  - button "Archive finished tasks" description="Ctrl+A" actions=click @[2,7,36,1]

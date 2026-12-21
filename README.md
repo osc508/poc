@@ -88,7 +88,9 @@ atuin     pass    81s   0            0
 crossterm pass    3s    0            0
 demo      pass    5s    0            0
 fzf       pass    6s    0            0
+ink       pass    17s   0            0
 lazygit   pass    6s    0            1
+nanocoder pass    22s   0            0
 opencode  pass    17s   0            0
 zellij    pass    4s    0            1
 ```
@@ -107,6 +109,13 @@ key still arrives as a key. `e2e/atuin.py` then drives atuin, built on that
 crossterm, entirely in-band: actions, `set_value`, `demand`, `idle` and
 incremental updates, with no socket (its HOME is temporary, so it can't find
 one).
+
+`e2e/ink.py` does the same for Ink's `use-terminal-sequence` example, with
+messages that stall halfway and ones that never end, and then drives a small
+task list, Ink's `osc508` example, inline and fullscreen. `e2e/nanocoder.py`
+drives nanocoder, a coding agent built on that Ink, through its trust dialog,
+prompt, command menu, model picker, a chat and a tool approval.
+`harness/fake_model.py` is the model it talks to, on 127.0.0.1.
 
 Box, Ghostty and kitty are terminals, so they're tried the other way round:
 run `demo/list.py` (or any of the programs) inside them with VoiceOver on.
@@ -134,6 +143,9 @@ builds of them. On Fedora it needs `python3-gobject`, `at-spi2-core`,
 
 Still open:
 
+- Text an Ink app has printed above its frame isn't in its tree. Ink sends
+  `presentation: "supplement"` from then on, so that the terminal's own text
+  stays readable.
 - lazygit's Confirm and Cancel buttons and zellij's tabs have no bounds.
 
 Fixed on 21 December 2026:
@@ -151,7 +163,8 @@ Fixed on 21 December 2026:
 
 ## Status
 
-Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`.
+Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`,
+except Ink and nanocoder, which aren't pushed yet.
 
 | Proof of concept | Kind | Library | Transport | Bounds | Actions |
 | --- | --- | --- | --- | --- | --- |
@@ -165,6 +178,8 @@ Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`.
 | crossterm | library | | passes the terminal's messages on as `Event::Sequence` | | |
 | opencode | program | TypeScript | in-band | sent | numeric, text |
 | OpenTUI | library | | | | |
+| Ink | library | TypeScript | in-band | sent | numeric, text |
+| nanocoder | program | through Ink | in-band | sent | numeric, text |
 
 ## Transcripts
 

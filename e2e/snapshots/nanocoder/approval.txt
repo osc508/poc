@@ -1,0 +1,18 @@
+# name=nanocoder
+- group "nanocoder"
+  - log "Conversation" actions=scroll_up,scroll_down @[1,1,98,11]
+    - group "pretend-model" @[3,1,96,4]
+      - text "Tokens: 15" @[3,2,10,1]
+    - text "Worked for <time>." @[3,5,96,1]
+    - group "You" @[3,8,96,3]
+      - text "run it" @[5,9,6,1]
+      - text "~2 tokens" @[5,10,94,1]
+  - alertdialog "Tool Approval" actions=dismiss @[3,12,96,16]
+    - text "⚒ execute_bash" @[6,15,90,1]
+    - text "Command:" @[6,16,90,1]
+    - text "echo from-the-tool" @[6,17,90,1]
+    - text "Do you want to execute tool \"execute_bash\"?" @[6,20,43,1]
+    - listbox @[6,22,90,2]
+      * option "✓ Yes, execute this tool" selected pos=1/2 actions=click,focus @[6,22,90,1]
+      - option "✗ No, cancel execution" pos=2/2 actions=click,focus @[6,23,90,1]
+    - text "Press Escape to cancel" @[6,25,22,1]

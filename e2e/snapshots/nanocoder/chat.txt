@@ -1,0 +1,13 @@
+# name=nanocoder
+- group "nanocoder"
+  - log "Conversation" actions=scroll_up,scroll_down @[1,1,98,23]
+    - text "<path>"
+    - group "You" @[3,3,96,3]
+      - text "hi there" @[5,4,8,1]
+      - text "~2 tokens" @[5,5,94,1]
+    - group "pretend-model" @[3,7,96,10]
+      - text "Hello from the pretend model. • one • two" @[5,9,93,4]
+      - text "Tokens: 15" @[3,14,10,1]
+    - text "Worked for <time>." @[3,17,96,1]
+  * textbox "Message" placeholder="Ask anything..." multiline actions=set_value,set_selection sel=0-0 @[7,26,15,1]
+  - status value="▶ normal mode on (Shift+Tab to cycle) tune: full (auto)" @[5,28,57,1]

@@ -1,0 +1,9 @@
+# name=nanocoder
+- group "nanocoder"
+  - log "Conversation" @[1,1,98,17]
+    … 9 children not shown
+  - dialog "Select a Model" actions=dismiss @[3,18,96,10]
+    - searchbox "Filter" placeholder="Type to filter…" actions=set_value @[6,21,56,1]
+    - listbox "Results" @[6,23,56,1]
+      * option "pretend-model (pretend) (current)" selected pos=1/1 actions=click,focus @[6,23,56,1]
+    - text "Type to filter · ↑↓ navigate · Enter select · Esc cancel" @[6,25,56,1]

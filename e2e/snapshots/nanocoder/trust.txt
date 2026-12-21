@@ -1,0 +1,9 @@
+# name=nanocoder region={"rows":16,"cursor":15}
+- group "nanocoder"
+  - alertdialog "Security Warning" @[1,1,96,12]
+    - text "Do you trust the files in this folder?" @[4,4,90,1]
+    - text "<path>"
+    - text "Nanocoder may read, write, or execute files contained in th…" @[4,7,87,2]
+    - listbox @[4,9,90,2]
+      * option "Yes, proceed" selected pos=1/2 actions=click,focus @[4,9,90,1]
+      - option "No, exit" pos=2/2 actions=click,focus @[4,10,90,1]
