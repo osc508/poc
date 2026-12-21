@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""atuin (~/osc508/atuin-osc508, branch osc508). Build: cargo build --release -p atuin.
+
+Runs with its own HOME and the daemon off, so the real history is never read."""
+import atexit
+import os
+import shutil
+import subprocess
+import tempfile
+
+from common import Run, Terminal, repo
+
+r = Run("atuin")
+atuin = r.need(repo("atuin") / "target" / "release" / "atuin", "Run `cargo build --release -p atuin`.")
+
+home = tempfile.mkdtemp(prefix="osc508-atuin-")
+atexit.register(shutil.rmtree, home, True)
+env = {"HOME": home, "XDG_CONFIG_HOME": f"{home}/.config", "XDG_DATA_HOME": f"{home}/.local/share",
+       "ATUIN_CONFIG_DIR": f"{home}/.config/atuin", "ATUIN_DAEMON__ENABLED": "false", "ATUIN_DAEMON__AUTOSTART": "false", "SHELL": "/bin/zsh"}
+history = ["cargo build --release", "cargo test", "git status", "ls -la", "make install"]
+with open(f"{home}/.zsh_history", "w") as f:
+    for i, cmd in enumerate(history):
+        f.write(f": {1767268800 + i * 100}:0;{cmd}\n")
+subprocess.run([atuin, "import", "zsh"], env=dict(env, PATH=os.environ["PATH"], HISTFILE=f"{home}/.zsh_history"),
+               check=True, capture_output=True)
+
+ages = [(r"\d+ (second|minute|hour|day|week|month|year)s? ago", "<age>")]
+
+
+def search(config="", **kw):
+    os.makedirs(f"{home}/.config/atuin", exist_ok=True)
+    with open(f"{home}/.config/atuin/config.toml", "w") as f:
+        f.write(config)
+    return Terminal([atuin, "search", "-i"], env=env, **kw)
+
+
+with search() as t:
+    t.wait_for_tree()
+    t.settle()
+    r.tree("fullscreen", t, subs=ages)
+    r.check(t.find("status")["label"] == "5 results", "lists the 5 imported commands")
+    t.keys("cargo")
+    t.settle()
+    r.check(t.find("status")["label"] == "2 results", "typing filters")
+    if t.modes.get(2509):
+        t.act(t.find("option", contains="cargo build"), "focus")
+        t.settle()
+        r.check("cargo build" in t.focused()["label"], "focus action moves to cargo build")
+    else:
+        r.note("options list actions but mode 2509 isn't set: atuin takes actions over the socket only")
+    if t.modes.get(2510):
+        t.act(t.find("textbox"), "set_value", value={"value": "git"})
+        t.settle()
+        r.check("git status" in t.focused().get("label", ""), "set_value replaces the query")
+    else:
+        r.note("the textbox lists set_value but mode 2510 isn't set: socket only")
+    t.keys("<esc>")
+    t.close()
+    r.problems("fullscreen", t)
+
+with search("inline_height = 10\n", cursor=(15, 1)) as t:
+    t.wait_for_tree()
+    t.settle()
+    r.check(isinstance(t.region, dict) and t.region.get("rows") == 10, "inline_height 10 sends a 10-row region")
+    r.tree("inline", t, subs=ages)
+    t.keys("<esc>")
+    t.close()
+    r.problems("inline", t)
+
+r.finish()

@@ -1,0 +1,2 @@
+error: chunk without an index n (§3.3: every chunk carries i and n)
+error: reset mode 2508 but didn't drain with DA1 before exiting (§6.6)

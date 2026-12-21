@@ -1,0 +1,1 @@
+error: reset mode 2508 but didn't drain with DA1 before exiting (§6.6)

@@ -1,0 +1,12 @@
+# name=OpenCode
+- group "OpenCode" @[0,0,120,30]
+  * textbox "Message" description="Build agent, Big Pickle, OpenCode" placeholder="Ask anything… <suggestion>" multiline actions=focus,set_value,set_selection sel=0-0 @[26,16,70,1]
+  - text "Build Big Pickle OpenCode" @[26,18,27,1]
+  - button "<project>" actions=click @[23,20,40,1]
+  - text "shift+tab agents ctrl+p commands" @[65,20,33,1]
+  - text "local" @[113,27,5,1]
+  - button "Server" actions=click @[0,29,10,1]
+  - button "UI" actions=click @[10,29,6,1]
+  - button "Theme" actions=click @[16,29,7,1]
+  - button "Tools" actions=click @[23,29,7,1]
+  - button "Experiments" actions=click @[30,29,13,1]

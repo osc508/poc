@@ -1,0 +1,2 @@
+error: chunk without an index n (§3.3: every chunk carries i and n)
+warning: interactive button without bounds (§7.5)

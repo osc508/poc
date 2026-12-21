@@ -1,0 +1,39 @@
+# name=zellij
+- group "zellij session e2e508"
+  - tablist "Tabs"
+    - tab "first" selected pos=1/2 actions=click
+    - tab "second" pos=2/2 actions=click
+  - tabpanel "first"
+    - group "fzf" actions=click @[0,1,49,29]
+      - group @[0,1,49,29]
+        - searchbox "Search" actions=set_value,set_selection sel=0-0 @[0,29,49,1]
+        - status "30 results"
+        - listbox "Results" actions=scroll_up,scroll_down @[0,1,49,27]
+          * option "1" selected pos=1/30 actions=click,focus @[0,27,49,1]
+          - option "2" pos=2/30 actions=click,focus @[0,26,49,1]
+          - option "3" pos=3/30 actions=click,focus @[0,25,49,1]
+          - option "4" pos=4/30 actions=click,focus @[0,24,49,1]
+          - option "5" pos=5/30 actions=click,focus @[0,23,49,1]
+          - option "6" pos=6/30 actions=click,focus @[0,22,49,1]
+          - option "7" pos=7/30 actions=click,focus @[0,21,49,1]
+          - option "8" pos=8/30 actions=click,focus @[0,20,49,1]
+          - option "9" pos=9/30 actions=click,focus @[0,19,49,1]
+          - option "10" pos=10/30 actions=click,focus @[0,18,49,1]
+          - option "11" pos=11/30 actions=click,focus @[0,17,49,1]
+          - option "12" pos=12/30 actions=click,focus @[0,16,49,1]
+          - option "13" pos=13/30 actions=click,focus @[0,15,49,1]
+          - option "14" pos=14/30 actions=click,focus @[0,14,49,1]
+          - option "15" pos=15/30 actions=click,focus @[0,13,49,1]
+          - option "16" pos=16/30 actions=click,focus @[0,12,49,1]
+          - option "17" pos=17/30 actions=click,focus @[0,11,49,1]
+          - option "18" pos=18/30 actions=click,focus @[0,10,49,1]
+          - option "19" pos=19/30 actions=click,focus @[0,9,49,1]
+          - option "20" pos=20/30 actions=click,focus @[0,8,49,1]
+          - option "21" pos=21/30 actions=click,focus @[0,7,49,1]
+          - option "22" pos=22/30 actions=click,focus @[0,6,49,1]
+          - option "23" pos=23/30 actions=click,focus @[0,5,49,1]
+          - option "24" pos=24/30 actions=click,focus @[0,4,49,1]
+          - option "25" pos=25/30 actions=click,focus @[0,3,49,1]
+          - option "26" pos=26/30 actions=click,focus @[0,2,49,1]
+          - option "27" pos=27/30 actions=click,focus @[0,1,49,1]
+    - terminal "sh -c echo hello from the shell pane; exec sh" value="hello from the shell pane\nsh-3.2$" multiline readonly actions=click @[50,1,50,29]

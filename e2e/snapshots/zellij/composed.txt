@@ -1,0 +1,16 @@
+# name=zellij
+- group "zellij session e2e508"
+  - tablist "Tabs"
+    - tab "first" selected pos=1/2 actions=click
+    - tab "second" pos=2/2 actions=click
+  - tabpanel "first"
+    - group "demo" actions=click @[0,1,49,29]
+      - group "Fruit picker"
+        - searchbox "Filter" value="" actions=set_value sel=0-0 @[0,1,30,1]
+        - listbox "Fruit" @[0,2,30,5]
+          * option "alpha" selected pos=1/5 actions=click,focus @[0,2,30,1]
+          - option "beta" pos=2/5 actions=click,focus @[0,3,30,1]
+          - option "gamma" pos=3/5 actions=click,focus @[0,4,30,1]
+          - option "delta" pos=4/5 actions=click,focus @[0,5,30,1]
+          - option "epsilon" pos=5/5 actions=click,focus @[0,6,30,1]
+    - terminal "sh -c echo hello from the shell pane; exec sh" value="hello from the shell pane\nsh-3.2$" multiline readonly actions=click @[50,1,50,29]
