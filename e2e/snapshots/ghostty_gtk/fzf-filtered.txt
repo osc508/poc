@@ -1,0 +1,11 @@
+terminal focused,focusable
+  grouping
+    entry 'Fruit' focusable text='an' caret=2
+    status bar '2 of 5 results'
+    list box 'Results' focusable
+      list item 'banana' focused,focusable,selected posinset=1 setsize=2
+      list item 'damson' focusable posinset=2 setsize=2
+  panel
+    panel
+      panel
+    grouping

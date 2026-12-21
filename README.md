@@ -13,12 +13,13 @@ what's here.
 
 | Folder | What's in it |
 | --- | --- |
-| [`harness/`](harness) | `osc508term.py`, a fake terminal that runs a program in a pty and checks what it sends against the spec. |
+| [`harness/`](harness) | `osc508term.py`, a fake terminal that runs a program in a pty and checks what it sends against the spec. `atspi_tree.py` and `linux-session.sh`, which read what a Linux terminal shows screen readers. |
 | [`demo/`](demo) | `list.py`, a tiny OSC 508 program for trying terminals and multiplexers. |
 | [`e2e/`](e2e) | One script per proof of concept, with saved trees and spec problems in `e2e/snapshots/`. |
 | [`transcripts/`](transcripts) | The Claude Code sessions behind each proof of concept, as redacted Markdown. |
 
-Everything is Python 3 with the standard library only. macOS and Linux.
+Everything is Python 3 with the standard library only, on macOS and Linux,
+except the Linux terminal checks, which need PyGObject and AT-SPI.
 
 ## The fake terminal
 
@@ -103,6 +104,25 @@ script runs the demo and fzf inside an isolated zellij session, and replaces
 
 Box, Ghostty and kitty are terminals, so they're tried the other way round:
 run `demo/list.py` (or any of the programs) inside them with VoiceOver on.
+
+## Linux terminals
+
+On Linux a terminal's tree goes to screen readers such as Orca over AT-SPI,
+which can be read without a screen reader or a screen.
+`harness/linux-session.sh` starts a headless session (D-Bus, Xvfb and the
+accessibility bus), and `harness/atspi_tree.py` prints the tree under a
+terminal's terminal object, types keys with xdotool, and records the focus,
+children-changed and announcement events Orca would react to:
+
+```bash
+harness/linux-session.sh sh -c 'ghostty -e python3 demo/list.py & sleep 3; python3 harness/atspi_tree.py --keys Down --type ta'
+```
+
+`e2e/ghostty_gtk.py` does that for Ghostty's GTK app
+(`~/osc508/ghostty-gtk`, branch `osc508-gtk`) with the demo program, and
+with fzf and lazygit when `FZF_LINUX` and `LAZYGIT_LINUX` point at Linux
+builds of them. On Fedora it needs `python3-gobject`, `at-spi2-core`,
+`xorg-x11-server-Xvfb`, `dbus-daemon` and `xdotool`.
 
 ### What the harness found
 

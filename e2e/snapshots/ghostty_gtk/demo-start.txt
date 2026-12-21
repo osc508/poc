@@ -1,0 +1,13 @@
+terminal focused,focusable
+  grouping 'Fruit picker'
+    entry 'Filter' focusable
+    list box 'Fruit'
+      list item 'alpha' focused,focusable,selected posinset=1 setsize=5
+      list item 'beta' focusable posinset=2 setsize=5
+      list item 'gamma' focusable posinset=3 setsize=5
+      list item 'delta' focusable posinset=4 setsize=5
+      list item 'epsilon' focusable posinset=5 setsize=5
+  panel
+    panel
+      panel
+    grouping
