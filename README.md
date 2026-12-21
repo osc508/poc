@@ -63,7 +63,7 @@ with Terminal(["fzf"], isolate=True) as t:
 The harness's own tests: `python3 harness/test_osc508term.py`.
 
 The socket transport (spec §10) isn't implemented, so programs that take
-actions only over the socket (atuin) can't be driven with actions here.
+actions only over the socket can't be driven with actions here.
 
 ## The demo program
 
@@ -87,7 +87,8 @@ python3 e2e/run_all.py
 ```
 program   result  time  spec errors  warnings
 --------  ------  ----  -----------  --------
-atuin     pass    30s   0            0
+atuin     pass    81s   0            0
+crossterm pass    3s    0            0
 demo      pass    5s    0            0
 fzf       pass    6s    0            0
 lazygit   pass    6s    0            1
@@ -101,6 +102,14 @@ problems don't fail a run but new ones do. Accept new output with
 `UPDATE_SNAPSHOTS=1`. A script whose build is missing is skipped. The zellij
 script runs the demo and fzf inside an isolated zellij session, and replaces
 `osc508-e2e/` in the zellij branch.
+
+`e2e/crossterm.py` runs crossterm's `event-read-sequences` example from the
+crossterm patch and sends it the terminal's OSC 508 messages mixed in with
+keys, checking that every message arrives whole as `Event::Sequence` and every
+key still arrives as a key. `e2e/atuin.py` then drives atuin, built on that
+crossterm, entirely in-band: actions, `set_value`, `demand`, `idle` and
+incremental updates, with no socket (its HOME is temporary, so it can't find
+one).
 
 Box, Ghostty and kitty are terminals, so they're tried the other way round:
 run `demo/list.py` (or any of the programs) inside them with VoiceOver on.
@@ -139,7 +148,9 @@ Fixed on 21 December 2026:
   inline. Both libraries now drain with DA1 on every exit.
 - atuin listed actions on its nodes without setting modes 2509 or 2510, because
   its actions arrive over the socket. The Rust library now lists actions in an
-  in-band tree only while a socket connection is up.
+  in-band tree only while a socket connection is up, or while the program
+  passes the terminal's messages on (`Terminal::listen`), as atuin now does
+  with the crossterm patch.
 
 ## Status
 
@@ -153,7 +164,8 @@ Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`.
 | zellij | multiplexer | | in-band, composes panes | offset and clipped | routed to panes |
 | lazygit | program | Go | in-band | sent | numeric, text |
 | fzf | program | Go | in-band | sent | numeric, text |
-| atuin | program | Rust | in-band trees, socket actions | sent | socket only, offered only when connected |
+| atuin | program | Rust | in-band (needs the crossterm patch), and socket | sent | numeric, text |
+| crossterm | library | | passes the terminal's messages on as `Event::Sequence` | | |
 | opencode | program | TypeScript | in-band | sent | numeric, text |
 | OpenTUI | library | | | | |
 

@@ -1,11 +1,11 @@
 # name=Atuin history search region={"rows":10,"cursor":8}
 - group "Atuin history search" @[0,0,100,10]
   - text "Escape: exit, Tab: edit, Enter: edit, Control O: inspect"
-  - textbox "Search history, filter: global, mode: fuzzy" value="" @[1,8,98,1]
+  - textbox "Search history, filter: global, mode: fuzzy" value="" actions=set_value @[1,8,98,1]
   - status "5 results" live=polite
   - listbox "Results" @[1,2,98,6]
-    * option "make install, <age>, took 0 milliseconds, in unknow…" selected pos=1/5 @[1,7,98,1]
-    - option "ls -la, <age>, took 0 milliseconds, in unknown, exi…" pos=2/5 @[1,6,98,1]
-    - option "git status, <age>, took 0 milliseconds, in unknown,…" pos=3/5 @[1,5,98,1]
-    - option "cargo test, <age>, took 0 milliseconds, in unknown,…" pos=4/5 @[1,4,98,1]
-    - option "cargo build --release, <age>, took 0 milliseconds, …" pos=5/5 @[1,3,98,1]
+    * option "make install, <age>, took 0 milliseconds, in unknow…" selected pos=1/5 actions=click,focus @[1,7,98,1]
+    - option "ls -la, <age>, took 0 milliseconds, in unknown, exi…" pos=2/5 actions=click,focus @[1,6,98,1]
+    - option "git status, <age>, took 0 milliseconds, in unknown,…" pos=3/5 actions=click,focus @[1,5,98,1]
+    - option "cargo test, <age>, took 0 milliseconds, in unknown,…" pos=4/5 actions=click,focus @[1,4,98,1]
+    - option "cargo build --release, <age>, took 0 milliseconds, …" pos=5/5 actions=click,focus @[1,3,98,1]

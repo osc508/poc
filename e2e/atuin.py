@@ -43,6 +43,10 @@ with search() as t:
     t.settle()
     r.check(t.find("status")["label"] == "2 results", "typing filters")
     if t.modes.get(2509):
+        # With crossterm passing the terminal's messages on (the crossterm-osc508 patch), atuin
+        # hears demand, idle and actions in-band and needs no socket.
+        r.check(bool(t.modes.get(2510)), "sets modes 2509 and 2510 after 2508")
+        r.check(t.stats["delta"] > 0, "answers demand with a full tree, then sends only changes")
         t.act(t.find("option", contains="cargo build"), "focus")
         t.settle()
         r.check("cargo build" in t.focused()["label"], "focus action moves to cargo build")
@@ -55,6 +59,18 @@ with search() as t:
         r.check("git status" in t.focused().get("label", ""), "set_value replaces the query")
     else:
         r.check(not t.find("textbox").get("actions"), "offers no set_value in-band either")
+    if t.modes.get(2509):
+        sent, full = t.stats["full"] + t.stats["delta"], t.stats["full"]
+        t.idle()
+        t.settle()
+        t.keys("x")
+        t.settle()
+        r.check(t.stats["full"] + t.stats["delta"] == sent, "idle stops the trees")
+        t.demand()
+        t.settle()
+        r.check(t.stats["full"] == full + 1, "the next demand gets one full tree")
+        r.check(t.find("textbox").get("value") == "gitx",
+                "keys typed between the terminal's messages still arrive")
     t.keys("<esc>")
     t.close()
     r.problems("fullscreen", t)
