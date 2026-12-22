@@ -13,7 +13,7 @@ what's here.
 
 | Folder | What's in it |
 | --- | --- |
-| [`harness/`](harness) | `osc508term.py`, a fake terminal that runs a program in a pty and checks what it sends against the spec. `atspi_tree.py` and `linux-session.sh`, which read what a Linux terminal shows screen readers. |
+| [`harness/`](harness) | `osc508term.py`, a fake terminal that runs a program in a pty and checks what it sends against the spec. `atspi_tree.py` and `linux-session.sh`, which read what a Linux terminal shows screen readers. `orca-speech.sh`, which logs what Orca says about it. |
 | [`demo/`](demo) | `list.py`, a tiny OSC 508 program for trying terminals and multiplexers. |
 | [`e2e/`](e2e) | One script per proof of concept, with saved trees and spec problems in `e2e/snapshots/`. |
 | [`transcripts/`](transcripts) | The Claude Code sessions behind each proof of concept, as redacted Markdown. |
@@ -151,6 +151,18 @@ patched to understand OSC 508 (`~/osc508/vte-osc508`, branch `osc508`). GNOME
 Terminal itself isn't changed. Set `VTE_PREFIX` and `GNOME_TERMINAL_PREFIX` to
 where the two are installed.
 
+`e2e/konsole.py` does it in a patched Konsole (`~/osc508/konsole-osc508`,
+branch `osc508`), installed at `KONSOLE_PREFIX`. Qt can offer actions on nodes
+that aren't widgets, so it also presses an option, moves the focus and fills
+in a text field the way a screen reader would.
+
+`harness/orca-speech.sh` runs Orca with Konsole in the headless session and
+prints what it would say, from its debug log:
+
+```bash
+KEYS='Down|type:ta|Return' harness/linux-session.sh harness/orca-speech.sh python3 demo/list.py
+```
+
 ### What the harness found
 
 Still open:
@@ -176,7 +188,7 @@ Fixed on 21 December 2026:
 ## Status
 
 Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`,
-except molerat and VTE, which aren't pushed yet.
+except molerat, VTE and Konsole, which aren't pushed yet.
 
 | Proof of concept | Kind | Library | Transport | Bounds | Actions |
 | --- | --- | --- | --- | --- | --- |
@@ -184,6 +196,7 @@ except molerat and VTE, which aren't pushed yet.
 | Ghostty | terminal | | in-band | used | numeric, text |
 | kitty | terminal | | in-band | used | numeric, text |
 | GNOME Terminal (VTE) | terminal | | in-band | used | none, as in GTK 4 only widgets have them |
+| Konsole | terminal | | in-band | used | numeric, text |
 | zellij | multiplexer | | in-band, composes panes | offset and clipped | routed to panes |
 | lazygit | program | Go | in-band | sent | numeric, text |
 | fzf | program | Go | in-band | sent | numeric, text |

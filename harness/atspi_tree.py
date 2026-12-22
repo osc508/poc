@@ -171,7 +171,8 @@ def record_events(seconds, during=None):
         seen.append(f"{event.type} {who}{detail}")
 
     listener = Atspi.EventListener.new(on_event)
-    kinds = ["object:children-changed", "object:state-changed:focused", "object:announcement"]
+    kinds = ["object:children-changed", "object:state-changed:focused", "object:announcement",
+             "object:selection-changed"]
     for kind in kinds:
         listener.register(kind)
     loop = GLib.MainLoop()

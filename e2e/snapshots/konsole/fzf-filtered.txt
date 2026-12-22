@@ -1,0 +1,7 @@
+terminal focusable,multi-line
+  panel
+    combo box 'Fruit' focused,focusable,expanded text='an' caret=2
+    status bar '2 of 5 results'
+    list 'Results' focusable
+      list item 'banana' focusable,selected posinset=1 setsize=2
+      list item 'damson' focusable posinset=2 setsize=2

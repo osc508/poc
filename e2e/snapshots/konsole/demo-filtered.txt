@@ -1,0 +1,6 @@
+terminal focusable,multi-line
+  panel 'Fruit picker'
+    text 'Filter' focusable text='ta' caret=2
+    list 'Fruit'
+      list item 'beta' focusable posinset=1 setsize=2
+      list item 'delta' focused,focusable,selected posinset=2 setsize=2
