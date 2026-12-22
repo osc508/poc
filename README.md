@@ -164,6 +164,14 @@ say, from its debug log:
 KEYS='Down|type:ta|Return' harness/linux-session.sh harness/orca-speech.sh python3 demo/list.py
 ```
 
+`harness/acid_linux.py` runs the [acid test](https://github.com/osc508/spec/tree/main/acid-test)
+in GNOME Terminal with Orca listening. The spec repository has to be cloned next
+to this one, and the acid test's Go build made for Linux:
+
+```bash
+harness/linux-session.sh python3 harness/acid_linux.py --program ./acid-test --part 1/5
+```
+
 ### What the harness found
 
 Still open:
