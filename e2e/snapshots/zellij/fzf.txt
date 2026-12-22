@@ -36,4 +36,4 @@
           - option "25" pos=25/30 actions=click,focus @[0,3,49,1]
           - option "26" pos=26/30 actions=click,focus @[0,2,49,1]
           - option "27" pos=27/30 actions=click,focus @[0,1,49,1]
-    - terminal "sh -c echo hello from the shell pane; exec sh" value="hello from the shell pane\nsh-3.2$" multiline readonly actions=click @[50,1,50,29]
+    - terminal "sh -c echo hello from the shell pane; exec sh" value="hello from the shell pane\nsh-3.2$" multiline readonly actions=click sel=33-33 @[50,1,50,29]

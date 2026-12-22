@@ -89,6 +89,35 @@ finally:
         t.kill()
         t.close(0)
 
+# A program killed outright can't reset its mode. zellij must notice the
+# shell has the terminal again and drop the dead tree (spec §6.5), or it
+# would hide the shell from a screen reader.
+t = run_zellij("exec sh -i")
+try:
+    crash = os.path.join(t.home, "crash.py")
+    shutil.copy(DEMO / "list.py", crash)
+    t.wait(lambda: "$" in t.screen_text(), "the shell's prompt", timeout=30)
+    t.settle()
+    t.keys(f"python3 {crash}<enter>")
+    t.wait(lambda: t.find_all("option", "beta"), "the demo's list in the composed tree", timeout=30)
+    subprocess.run(["pkill", "-KILL", "-f", crash], check=True)
+    t.wait(lambda: not t.find_all("option"), "the dead demo's tree gone")
+    r.check(True, "a killed program's tree is dropped when the shell is back")
+    t.keys("echo back from the crash<enter>")
+    t.settle()
+    # With no tree left, zellij clears it and the terminal shows its cells.
+    r.check(
+        not t.nodes and "back from the crash" in t.screen_text(),
+        "the shell's new output is readable",
+    )
+    t.kill()
+    t.close(timeout=5)
+    r.problems("crash", t)
+finally:
+    if t.fd is not None:
+        t.kill()
+        t.close(0)
+
 if fzf.exists():
     t = run_zellij(f"seq 30 | {fzf}")
     try:
