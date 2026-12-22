@@ -62,7 +62,8 @@ with start("use-terminal-sequence", support=False, cols=200) as t:
     sends("Alt+] is still a key", f"{ESC}]", expect=['Key: "]" with Alt'])
     t.text.clear()
     t.write(OSC[:20].encode())
-    t.settle(1.5)
+    # Ink drops it after a second, and settle can return after half its time.
+    t.settle(2.5)
     t.write(b"z")
     t.settle(0.5)
     r.check(events(t) == ['Key: "z"'], "half a message that never ends is dropped, not typed")

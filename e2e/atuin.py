@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""atuin (~/osc508/atuin-osc508, branch osc508). Build: cargo build --release -p atuin.
+"""atuin (~/osc508/atuin-osc508, branch osc508). Build: cargo build --release -p atuin --features a11y.
 
 Runs with its own HOME and the daemon off, so the real history is never read."""
 import atexit
@@ -11,7 +11,7 @@ import tempfile
 from common import Run, Terminal, repo
 
 r = Run("atuin")
-atuin = r.need(repo("atuin") / "target" / "release" / "atuin", "Run `cargo build --release -p atuin`.")
+atuin = r.need(repo("atuin") / "target" / "release" / "atuin", "Run `cargo build --release -p atuin --features a11y`.")
 
 home = tempfile.mkdtemp(prefix="osc508-atuin-")
 atexit.register(shutil.rmtree, home, True)

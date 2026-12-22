@@ -101,8 +101,7 @@ A script compares each tree it gets with `e2e/snapshots/<name>/<step>.txt`,
 and the spec problems the harness found with `<step>.problems.txt`, so known
 problems don't fail a run but new ones do. Accept new output with
 `UPDATE_SNAPSHOTS=1`. A script whose build is missing is skipped. The zellij
-script runs the demo and fzf inside an isolated zellij session, and replaces
-`osc508-e2e/` in the zellij branch.
+script runs the demo and fzf inside an isolated zellij session.
 
 `e2e/crossterm.py` runs crossterm's `event-read-sequences` example from the
 crossterm patch and sends it the terminal's OSC 508 messages mixed in with

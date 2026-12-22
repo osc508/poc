@@ -10,4 +10,4 @@
       - text "Tokens: 15" @[3,14,10,1]
     - text "Worked for <time>." @[3,17,96,1]
   * textbox "Message" placeholder="Ask anything..." multiline actions=set_value,set_selection sel=0-0 @[7,26,15,1]
-  - status value="▶ normal mode on (Shift+Tab to cycle) tune: full (auto)" @[5,28,57,1]
+  - status value="normal mode on (Shift+Tab to cycle) · tune: full (auto)" @[5,28,57,1]

@@ -6,4 +6,4 @@
   - listbox "Available commands" @[5,24,92,3]
     * option "/model" selected pos=1/2 actions=click @[5,25,92,1]
     - option "/memory" pos=2/2 actions=click @[5,26,92,1]
-  - status value="▶ normal mode on (Shift+Tab to cycle) tune: full (auto)" @[5,28,57,1]
+  - status value="normal mode on (Shift+Tab to cycle) · tune: full (auto)" @[5,28,57,1]
