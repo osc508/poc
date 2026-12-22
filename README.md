@@ -156,8 +156,9 @@ branch `osc508`), installed at `KONSOLE_PREFIX`. Qt can offer actions on nodes
 that aren't widgets, so it also presses an option, moves the focus and fills
 in a text field the way a screen reader would.
 
-`harness/orca-speech.sh` runs Orca with Konsole in the headless session and
-prints what it would say, from its debug log:
+`harness/orca-speech.sh` runs Orca with Konsole, or with GNOME Terminal when
+`TERMINAL_APP=gnome-terminal`, in the headless session and prints what it would
+say, from its debug log:
 
 ```bash
 KEYS='Down|type:ta|Return' harness/linux-session.sh harness/orca-speech.sh python3 demo/list.py
