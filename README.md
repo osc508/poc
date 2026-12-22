@@ -146,6 +146,11 @@ with fzf and lazygit when `FZF_LINUX` and `LAZYGIT_LINUX` point at Linux
 builds of them. On Fedora it needs `python3-gobject`, `at-spi2-core`,
 `xorg-x11-server-Xvfb`, `dbus-daemon` and `xdotool`.
 
+`e2e/gnome_terminal.py` runs the same programs in GNOME Terminal, with a VTE
+patched to understand OSC 508 (`~/osc508/vte-osc508`, branch `osc508`). GNOME
+Terminal itself isn't changed. Set `VTE_PREFIX` and `GNOME_TERMINAL_PREFIX` to
+where the two are installed.
+
 ### What the harness found
 
 Still open:
@@ -171,13 +176,14 @@ Fixed on 21 December 2026:
 ## Status
 
 Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`,
-except molerat, which isn't pushed yet.
+except molerat and VTE, which aren't pushed yet.
 
 | Proof of concept | Kind | Library | Transport | Bounds | Actions |
 | --- | --- | --- | --- | --- | --- |
 | Box | terminal | | in-band and socket | used | numeric, text |
 | Ghostty | terminal | | in-band | used | numeric, text |
 | kitty | terminal | | in-band | used | numeric, text |
+| GNOME Terminal (VTE) | terminal | | in-band | used | none, as in GTK 4 only widgets have them |
 | zellij | multiplexer | | in-band, composes panes | offset and clipped | routed to panes |
 | lazygit | program | Go | in-band | sent | numeric, text |
 | fzf | program | Go | in-band | sent | numeric, text |

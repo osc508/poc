@@ -1,0 +1,6 @@
+terminal 'Terminal' focused,focusable,multi-line
+  grouping 'Fruit picker'
+    entry 'Filter' focusable text='ta' caret=2
+    list box 'Fruit'
+      list item 'beta' focusable posinset=1 setsize=2
+      list item 'delta' focused,focusable,selected posinset=2 setsize=2

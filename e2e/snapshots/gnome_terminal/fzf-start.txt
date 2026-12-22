@@ -1,0 +1,10 @@
+terminal 'Terminal' focused,focusable,multi-line
+  grouping
+    combo box 'Fruit' focused,focusable,expanded
+    status bar '5 results'
+    list box 'Results' focusable
+      list item 'apple' focusable,selected posinset=1 setsize=5
+      list item 'banana' focusable posinset=2 setsize=5
+      list item 'cherry' focusable posinset=3 setsize=5
+      list item 'damson' focusable posinset=4 setsize=5
+      list item 'elderberry' focusable posinset=5 setsize=5
