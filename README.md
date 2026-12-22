@@ -90,6 +90,7 @@ demo      pass    5s    0            0
 fzf       pass    6s    0            0
 ink       pass    17s   0            0
 lazygit   pass    6s    0            1
+molerat   pass    9s    0            0
 nanocoder pass    22s   0            0
 opencode  pass    17s   0            0
 wiki_cli  pass    15s   0            0
@@ -120,6 +121,9 @@ prompt, command menu, model picker, a chat and a tool approval.
 `e2e/wiki_cli.py` drives wiki-cli, a Wikipedia search built on the same Ink,
 through a search, its results and a summary. `harness/fake_wikipedia.mjs` is
 loaded into it to answer its requests.
+
+`e2e/molerat.py` drives molerat's `ratatui-pantry-osc508` example, a filterable
+checklist, with keys and with every kind of action it offers.
 
 Box, Ghostty and kitty are terminals, so they're tried the other way round:
 run `demo/list.py` (or any of the programs) inside them with VoiceOver on.
@@ -168,7 +172,7 @@ Fixed on 21 December 2026:
 ## Status
 
 Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`,
-except Ink, nanocoder and wiki-cli, which aren't pushed yet.
+except Ink, molerat, nanocoder and wiki-cli, which aren't pushed yet.
 
 | Proof of concept | Kind | Library | Transport | Bounds | Actions |
 | --- | --- | --- | --- | --- | --- |
@@ -180,6 +184,7 @@ except Ink, nanocoder and wiki-cli, which aren't pushed yet.
 | fzf | program | Go | in-band | sent | numeric, text |
 | atuin | program | Rust | in-band (needs the crossterm patch), and socket | sent | numeric, text |
 | crossterm | library | | passes the terminal's messages on as `Event::Sequence` | | |
+| molerat | library | Rust | in-band (needs the crossterm patch) | sent, if the app sets them | numeric, text |
 | opencode | program | TypeScript | in-band | sent | numeric, text |
 | OpenTUI | library | | | | |
 | Ink | library | TypeScript | in-band | sent | numeric, text |

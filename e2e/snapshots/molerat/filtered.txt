@@ -1,0 +1,6 @@
+# name=Pantry
+- group "Pantry" custom="Unpack everything"
+  - textbox "Filter" value="on" actions=set_value @[0,0,100,3]
+  - listbox "Pantry"
+    * option "Onion" selected checked=true pos=1/1 actions=click,focus @[1,4,98,1]
+  - status "1 of 9 packed" live=polite

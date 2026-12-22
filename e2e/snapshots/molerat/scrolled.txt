@@ -1,0 +1,14 @@
+# name=Pantry
+- group "Pantry" custom="Unpack everything"
+  - textbox "Filter" value="" actions=set_value @[0,0,100,3]
+  - listbox "Pantry"
+    - option "Aubergine" checked=false pos=1/9 actions=click,focus
+    - option "Basil" checked=false pos=2/9 actions=click,focus
+    - option "Bell pepper" checked=false pos=3/9 actions=click,focus
+    - option "Courgette" checked=false pos=4/9 actions=click,focus
+    - option "Garlic" checked=false pos=5/9 actions=click,focus
+    - option "Olive oil" checked=false pos=6/9 actions=click,focus @[1,4,98,1]
+    - option "Onion" checked=false pos=7/9 actions=click,focus @[1,5,98,1]
+    - option "Thyme" checked=false pos=8/9 actions=click,focus @[1,6,98,1]
+    * option "Tomato" selected checked=false pos=9/9 actions=click,focus @[1,7,98,1]
+  - status "0 of 9 packed" live=polite
