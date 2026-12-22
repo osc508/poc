@@ -377,6 +377,12 @@ class Terminal:
     def focused(self):
         return self.nodes.get(self.focus)
 
+    def current(self):
+        """The item the user is at: the focused node's `active` one if it names
+        one, or else the focused node (§7.10)."""
+        focused = self.focused() or {}
+        return self.nodes.get(focused.get("active"), focused)
+
     def order(self):
         """Node ids in reading order."""
         out, stack = [], [self.root] if self.root in self.nodes else []
@@ -387,16 +393,18 @@ class Terminal:
         return out
 
     def render(self, ids=False, bounds=True, values=True, width=60, prune=None):
-        """The tree as indented text. `*` marks the focused node. `prune(node)`
+        """The tree as indented text. `*` marks the focused node, and `>` its
+        active item. `prune(node)`
         returning true hides that node's children, for parts that change from
         run to run (clocks, tips, hashes)."""
         if self.root not in self.nodes:
             return "(no tree)"
         lines = []
+        active = (self.focused() or {}).get("active")
 
         def walk(i, depth):
             n = self.nodes[i]
-            mark = "* " if i == self.focus else "- "
+            mark = "* " if i == self.focus else "> " if i == active else "- "
             lines.append("  " * depth + mark + (f"[{i}] " if ids else "") + describe(n, bounds, values, width))
             if prune and prune(n):
                 if n.get("children"):

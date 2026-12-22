@@ -1,9 +1,9 @@
 # name=wiki region={"rows":16,"cursor":15}
 - group "wiki"
-  - searchbox "Keywords" value="otter" actions=set_value,set_selection sel=5-5 @[10,1,6,1]
+  * combobox "Keywords" value="otter" expanded actions=set_value,set_selection sel=5-5 @[10,1,6,1]
   - status value="3 results"
   - listbox "Results" @[0,3,100,9]
-    * option "Otter" description="Subfamily of mammals" selected pos=1/3 actions=click,focus @[0,3,100,3]
+    > option "Otter" description="Subfamily of mammals" selected pos=1/3 actions=click,focus @[0,3,100,3]
     - option "Otterbein University" description="Private university in Westerville, Ohio, US" pos=2/3 actions=click,focus @[0,6,100,3]
     - option "Otters in Singapore" pos=3/3 actions=click,focus @[0,9,100,3]
   - text "Press ENTER to read article summary" @[0,13,35,1]

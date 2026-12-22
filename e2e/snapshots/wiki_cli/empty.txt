@@ -1,4 +1,4 @@
 # name=wiki region={"rows":7,"cursor":6}
 - group "wiki"
-  * searchbox "Keywords" actions=set_value,set_selection sel=0-0 @[10,1,1,1]
-  - status
+  * combobox "Keywords" value="" actions=set_value,set_selection sel=0-0 @[10,1,1,1]
+  - status value=""

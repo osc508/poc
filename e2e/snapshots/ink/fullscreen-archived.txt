@@ -1,6 +1,6 @@
 # name=Tasks region={"rows":9,"cursor":8}
 - group "Tasks"
-  * textbox "New task" placeholder="What needs doing?" actions=focus,set_value sel=0-0 @[2,1,36,1]
+  * textbox "New task" value="" placeholder="What needs doing?" actions=focus,set_value sel=0-0 @[2,1,36,1]
   - group "Tasks" @[2,2,36,2]
     - checkbox "Water the plants" checked=false actions=click,focus @[2,2,36,1]
     - checkbox "Sørg for 👍" checked=false actions=click,focus @[2,3,36,1]

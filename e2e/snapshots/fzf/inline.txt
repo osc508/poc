@@ -1,9 +1,9 @@
 # name=fzf region={"rows":8}
 - group @[0,0,100,8]
-  - searchbox "Search" actions=set_value,set_selection sel=0-0 @[0,7,100,1]
+  * combobox "Search" value="" expanded actions=set_value,set_selection sel=0-0 @[0,7,100,1]
   - status "30 results"
   - listbox "Results" actions=scroll_up,scroll_down @[0,0,100,6]
-    * option "1" selected pos=1/30 actions=click,focus @[0,5,100,1]
+    > option "1" selected pos=1/30 actions=click,focus @[0,5,100,1]
     - option "2" pos=2/30 actions=click,focus @[0,4,100,1]
     - option "3" pos=3/30 actions=click,focus @[0,3,100,1]
     - option "4" pos=4/30 actions=click,focus @[0,2,100,1]

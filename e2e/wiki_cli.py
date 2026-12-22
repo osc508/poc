@@ -32,7 +32,7 @@ def start(rows=30, cols=100, **kw):
 
 
 def field(t):
-    return t.find("searchbox", "Keywords")
+    return t.find("combobox", "Keywords")
 
 
 def results(t, n):
@@ -65,13 +65,14 @@ with start() as t:
     t.keys("otter")
     results(t, 3)
     r.tree("results", t)
-    r.check(t.focused().get("label") == "Otter", "focus is on the first result")
+    r.check(t.current().get("label") == "Otter", "the current item is the first result")
     t.keys("<down>")
     t.settle()
-    r.check(t.focused().get("label") == "Otterbein University", "focus follows the arrow keys")
+    r.check(t.current().get("label") == "Otterbein University", "the current item follows the arrow keys")
+    r.check(t.focus == field(t)["id"], "the search field still has focus")
     t.act(t.find("option", "Otters in Singapore"), "focus")
     t.settle()
-    r.check(t.focused().get("label") == "Otters in Singapore", "focusing a result selects it")
+    r.check(t.current().get("label") == "Otters in Singapore", "focusing a result selects it")
 
     t.act(t.find("option", "Otter"), "click")
     summary(t, "Otters are")
@@ -83,7 +84,7 @@ with start() as t:
     r.check("https://en.wikipedia.org/?curid=1" in opened.read_text(), "the button opens the article in the browser")
     t.act(t.find("document"), "dismiss")
     results(t, 3)
-    r.check(t.focused().get("label") == "Otter", "dismiss returns to the same result")
+    r.check(t.current().get("label") == "Otter", "dismiss returns to the same result")
     t.keys("<enter>")
     summary(t, "Otters are")
     t.act(t.find("button", "Return to search"), "click")

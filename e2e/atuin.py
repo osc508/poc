@@ -42,6 +42,12 @@ with search() as t:
     t.keys("cargo")
     t.settle()
     r.check(t.find("status")["label"] == "2 results", "typing filters")
+    r.check(t.focused()["role"] == "combobox" and t.current()["role"] == "option", "the focus stays on the search field")
+    t.keys("<left><left>")
+    t.settle()
+    r.check(t.focused().get("sel") == {"anchor": 3, "focus": 3}, "the caret follows the arrow keys")
+    t.keys("<right><right>")
+    t.settle()
     if t.modes.get(2509):
         # With crossterm passing the terminal's messages on (the crossterm-osc508 patch), atuin
         # hears demand, idle and actions in-band and needs no socket.
@@ -49,16 +55,16 @@ with search() as t:
         r.check(t.stats["delta"] > 0, "answers demand with a full tree, then sends only changes")
         t.act(t.find("option", contains="cargo build"), "focus")
         t.settle()
-        r.check("cargo build" in t.focused()["label"], "focus action moves to cargo build")
+        r.check("cargo build" in t.current()["label"], "focus action moves to cargo build")
     else:
         r.check(not any(n.get("actions") for n in t.find_all("option")),
                 "offers no actions in-band, since they'd arrive only over the socket")
     if t.modes.get(2510):
-        t.act(t.find("textbox"), "set_value", value={"value": "git"})
+        t.act(t.find("combobox"), "set_value", value={"value": "git"})
         t.settle()
-        r.check("git status" in t.focused().get("label", ""), "set_value replaces the query")
+        r.check("git status" in t.current().get("label", ""), "set_value replaces the query")
     else:
-        r.check(not t.find("textbox").get("actions"), "offers no set_value in-band either")
+        r.check(not t.find("combobox").get("actions"), "offers no set_value in-band either")
     if t.modes.get(2509):
         sent, full = t.stats["full"] + t.stats["delta"], t.stats["full"]
         t.idle()
@@ -69,7 +75,7 @@ with search() as t:
         t.demand()
         t.settle()
         r.check(t.stats["full"] == full + 1, "the next demand gets one full tree")
-        r.check(t.find("textbox").get("value") == "gitx",
+        r.check(t.find("combobox").get("value") == "gitx",
                 "keys typed between the terminal's messages still arrive")
     t.keys("<esc>")
     t.close()

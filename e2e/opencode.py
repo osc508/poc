@@ -47,12 +47,13 @@ with Terminal([bun, "run", "src/index.ts", "--standalone", work], isolate=True, 
     t.keys("<c-p>")
     t.settle(1)
     dialogs = t.find_all("dialog", "Commands")
-    r.check(len(dialogs) == 1 and t.focused()["role"] == "option", "Ctrl-P opens the command palette, focus on a command")
+    r.check(len(dialogs) == 1 and t.focused()["role"] == "combobox" and t.current()["role"] == "option",
+            "Ctrl-P opens the command palette, focus on its search field, at a command")
     if dialogs:
         r.tree("commands", t, subs=where)
         t.keys("open diff")
         t.settle()
-        r.check(t.focused().get("label") == "Open diff viewer", "typing filters the commands")
+        r.check(t.current().get("label") == "Open diff viewer", "typing filters the commands")
         t.act(dialogs[0], "dismiss")
         t.settle()
         r.check(not t.find_all("dialog"), "dismiss closes the palette")
