@@ -92,6 +92,7 @@ ink       pass    17s   0            0
 lazygit   pass    6s    0            1
 nanocoder pass    22s   0            0
 opencode  pass    17s   0            0
+wiki_cli  pass    15s   0            0
 zellij    pass    4s    0            1
 ```
 
@@ -116,6 +117,9 @@ task list, Ink's `osc508` example, inline and fullscreen. `e2e/nanocoder.py`
 drives nanocoder, a coding agent built on that Ink, through its trust dialog,
 prompt, command menu, model picker, a chat and a tool approval.
 `harness/fake_model.py` is the model it talks to, on 127.0.0.1.
+`e2e/wiki_cli.py` drives wiki-cli, a Wikipedia search built on the same Ink,
+through a search, its results and a summary. `harness/fake_wikipedia.mjs` is
+loaded into it to answer its requests.
 
 Box, Ghostty and kitty are terminals, so they're tried the other way round:
 run `demo/list.py` (or any of the programs) inside them with VoiceOver on.
@@ -164,7 +168,7 @@ Fixed on 21 December 2026:
 ## Status
 
 Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`,
-except Ink and nanocoder, which aren't pushed yet.
+except Ink, nanocoder and wiki-cli, which aren't pushed yet.
 
 | Proof of concept | Kind | Library | Transport | Bounds | Actions |
 | --- | --- | --- | --- | --- | --- |
@@ -180,6 +184,7 @@ except Ink and nanocoder, which aren't pushed yet.
 | OpenTUI | library | | | | |
 | Ink | library | TypeScript | in-band | sent | numeric, text |
 | nanocoder | program | through Ink | in-band | sent | numeric, text |
+| wiki-cli | program | through Ink | in-band | sent | numeric, text |
 
 ## Transcripts
 
