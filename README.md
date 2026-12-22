@@ -140,6 +140,22 @@ OSC 508 messages get through each way unchanged. It needs Windows, so
 `.github/workflows/conpty.yml` runs it on GitHub's Windows runners, with both
 kinds of ConPTY, and puts the results in each job's summary.
 
+Measured on 22 December 2026, on Windows Server 2022 and 2025 and Windows 11
+25H2 for Arm:
+
+- **The newer ConPTY** (package 1.25.261218001) changes nothing. The terminal
+  gets every message, in order with the text around it, and the program gets
+  every reply, text actions included.
+- **The built-in ConPTY** makes programs see no support, even when the terminal
+  has it. It answers DECRQM with 0 itself, or on Server 2022 answers DA1 before
+  the terminal's yes arrives. That yes then turns up late, as input. Trees sent
+  anyway arrive whole but out of order with the text, and text actions (OSC)
+  never reach the program.
+- **`ENABLE_VIRTUAL_TERMINAL_INPUT`**: without it the newer ConPTY still
+  delivers replies, one character per key record. Those records have no virtual
+  key code, unlike typed keys, so a program can tell them apart. The built-in
+  one drops them.
+
 ### What the harness found
 
 Still open:
