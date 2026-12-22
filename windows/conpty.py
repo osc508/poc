@@ -332,6 +332,13 @@ def text_of(keys):
     return b"".join(c.to_bytes(2, "little") for c, _ in keys if c).decode("utf-16-le", "replace")
 
 
+def virtual_keys(keys):
+    """Whether the records carry key codes, as typed keys do. A program that reads records can only
+    tell a reply from typing if they don't."""
+    codes = [vk for _, vk in keys]
+    return "" if not codes else "none" if not any(codes) else "all" if all(codes) else "some"
+
+
 def outbound(term, control, n, name, sent):
     before, after = f"<{n}-before>", f"<{n}-after>"
     start = term.mark()
@@ -344,6 +351,9 @@ def outbound(term, control, n, name, sent):
         result = "whole, in order"
     elif whole:
         result = "whole, out of order"
+    elif all(piece.encode() + ST.encode() in got for piece in sent.split(ST)[:-1]):
+        # A chunked message, which other output may interrupt between chunks (§3.3).
+        result = "every chunk whole, other output between them"
     else:
         first = sent.split(ST)[0].encode()[:12]
         result = "changed" if first in got else "missing"
@@ -360,7 +370,7 @@ def inbound(term, control, name, sent, vt_input):
     else:
         result = "changed" if got else "missing"
     return {"direction": "terminal → program", "name": name, "vt_input": vt_input, "result": result,
-            "sent": show(sent), "got": show(got), "keys": keys}
+            "sent": show(sent), "got": show(got), "virtual_keys": virtual_keys(keys), "keys": keys}
 
 
 def query(term, control, vt_input):
@@ -380,7 +390,8 @@ def query(term, control, vt_input):
     else:
         result = "not supported" if got else "no reply"
     return {"direction": "support query", "name": "DECRQM 2508, then DA1", "vt_input": vt_input, "result": result,
-            "sent": show(QUERY + DA1), "got": show(got), "reached_terminal": show(reached), "keys": keys}
+            "sent": show(QUERY + DA1), "got": show(got), "reached_terminal": show(reached),
+            "virtual_keys": virtual_keys(keys), "keys": keys}
 
 
 def file_version(path):
@@ -430,12 +441,12 @@ def measure(dll):
 
 def report(m):
     lines = [f"### {m['conpty'].capitalize()} ConPTY ({m['host']} {m['host_version']}) on Windows {m['windows']} "
-             f"{m['machine']}", "", "| Direction | Message | VT input | Result | Received, if not whole |",
-             "| --- | --- | --- | --- | --- |"]
+             f"{m['machine']}", "", "| Direction | Message | VT input | Result | Key codes | Received, if not whole |",
+             "| --- | --- | --- | --- | --- | --- |"]
     for r in m["results"]:
         vt = {True: "on", False: "off", None: ""}[r.get("vt_input")]
-        got = "" if r["result"].startswith("whole") else "`" + r["got"].replace("|", "\\|").replace("`", "'") + "`"
-        lines.append(f"| {r['direction']} | {r['name']} | {vt} | {r['result']} | {got} |")
+        got = "" if "whole" in r["result"] else "`" + r["got"].replace("|", "\\|").replace("`", "'") + "`"
+        lines.append(f"| {r['direction']} | {r['name']} | {vt} | {r['result']} | {r.get('virtual_keys', '')} | {got} |")
     return "\n".join(lines) + "\n"
 
 
