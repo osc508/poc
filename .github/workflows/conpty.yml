@@ -1,0 +1,53 @@
+# What ConPTY does to OSC 508 messages, on each Windows that GitHub hosts: once through the
+# pseudoconsole built into Windows, and once through the newer one Microsoft publishes for
+# terminals to bundle. The tables are in each job's summary.
+name: ConPTY
+
+on:
+  push:
+    branches: [conpty]
+    paths: [windows/**, .github/workflows/conpty.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CONPTY_VERSION: 1.25.261218001
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2022, arch: x64 }
+          - { os: windows-2025, arch: x64 }
+          - { os: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Get Microsoft's ConPTY package
+        run: |
+          $name = "microsoft.windows.console.conpty"
+          Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$name/$env:CONPTY_VERSION/$name.$env:CONPTY_VERSION.nupkg" -OutFile conpty.zip
+          Expand-Archive conpty.zip package
+          New-Item -ItemType Directory bundled | Out-Null
+          Copy-Item package/runtimes/win-${{ matrix.arch }}/native/conpty.dll, package/build/native/runtimes/${{ matrix.arch }}/OpenConsole.exe bundled
+      - name: Built-in ConPTY
+        run: python windows/conpty.py --json built-in.json
+      - name: Bundled ConPTY
+        if: ${{ !cancelled() }}
+        run: python windows/conpty.py --dll bundled --json bundled.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: conpty-${{ matrix.os }}
+          path: "*.json"

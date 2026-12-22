@@ -16,6 +16,7 @@ what's here.
 | [`harness/`](harness) | `osc508term.py`, a fake terminal that runs a program in a pty and checks what it sends against the spec. `atspi_tree.py` and `linux-session.sh`, which read what a Linux terminal shows screen readers. |
 | [`demo/`](demo) | `list.py`, a tiny OSC 508 program for trying terminals and multiplexers. |
 | [`e2e/`](e2e) | One script per proof of concept, with saved trees and spec problems in `e2e/snapshots/`. |
+| [`windows/`](windows) | `conpty.py`, which measures what Windows' ConPTY does to OSC 508 messages. |
 | [`transcripts/`](transcripts) | The Claude Code sessions behind each proof of concept, as redacted Markdown. |
 
 Everything is Python 3 with the standard library only, on macOS and Linux,
@@ -129,6 +130,15 @@ harness/linux-session.sh sh -c 'ghostty -e python3 demo/list.py & sleep 3; pytho
 with fzf and lazygit when `FZF_LINUX` and `LAZYGIT_LINUX` point at Linux
 builds of them. On Fedora it needs `python3-gobject`, `at-spi2-core`,
 `xorg-x11-server-Xvfb`, `dbus-daemon` and `xdotool`.
+
+## Windows
+
+On Windows every console program talks to its terminal through ConPTY, which
+may be the one built into Windows or a newer one that the terminal brings.
+`windows/conpty.py` plays both the terminal and the program, and reports which
+OSC 508 messages get through each way unchanged. It needs Windows, so
+`.github/workflows/conpty.yml` runs it on GitHub's Windows runners, with both
+kinds of ConPTY, and puts the results in each job's summary.
 
 ### What the harness found
 
