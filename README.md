@@ -172,7 +172,7 @@ Fixed on 21 December 2026:
 ## Status
 
 Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`,
-except Ink, molerat, nanocoder and wiki-cli, which aren't pushed yet.
+except molerat, which isn't pushed yet.
 
 | Proof of concept | Kind | Library | Transport | Bounds | Actions |
 | --- | --- | --- | --- | --- | --- |
