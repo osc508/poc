@@ -1,0 +1,14 @@
+# name=dialog
+- generic
+  - alertdialog @[29,8,40,12]
+    - text "Notes"
+    * document "Notes" @[30,9,38,8]
+      - text "Line 2" @[30,9,38,1]
+      - text "Line 3" @[30,10,38,1]
+      - text "Line 4" @[30,11,38,1]
+      - text "Line 5" @[30,12,38,1]
+      - text "Line 6" @[30,13,38,1]
+      - text "Line 7" @[30,14,38,1]
+      - text "Line 8" @[30,15,38,1]
+      - text "Line 9" @[30,16,38,1]
+    - button "EXIT" actions=click @[45,18,6,1]

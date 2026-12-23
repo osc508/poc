@@ -1,0 +1,10 @@
+# name=dialog
+- generic
+  - dialog @[39,9,20,10]
+    - text "When"
+    - text "Pick a time"
+    - spinbutton "Hour" num=9 min=0 max=23 actions=click @[42,13,2,1]
+    - spinbutton "Minute" num=41 min=0 max=59 actions=click @[47,13,2,1]
+    - spinbutton "Second" num=0 min=0 max=59 actions=click @[52,13,2,1]
+    * button "OK" description="09:41:00" actions=click @[40,17,6,1]
+    - button "Cancel" actions=click @[49,17,6,1]

@@ -1,0 +1,8 @@
+# name=dialog
+- generic
+  - alertdialog description="Restarting" @[29,11,40,6]
+    - text "Wait"
+    - text "Restarting"
+    - progressbar "Seconds left" N min=0 max=9 @[33,12,32,1]
+    * button "OK" actions=click @[37,15,6,1]
+    - button "Cancel" actions=click @[49,15,6,1]

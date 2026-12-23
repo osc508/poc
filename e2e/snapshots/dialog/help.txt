@@ -1,0 +1,7 @@
+# name=dialog
+- generic
+  - alertdialog description="Hello" @[41,12,16,5]
+    - text "Help"
+    - text "Hello"
+    - text "F1 for help"
+    * button "OK" actions=click @[45,15,6,1]

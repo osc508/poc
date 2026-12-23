@@ -1,0 +1,12 @@
+# name=dialog
+- generic
+  - dialog @[34,8,30,13]
+    - text "Shop"
+    - text "Choose"
+    - tree
+      * treeitem "Food" checked=false pos=1/4 level=1 actions=click @[36,11,26,1]
+      - treeitem "Fruit" checked=false pos=2/4 level=2 actions=click @[36,12,26,1]
+      - treeitem "Apples" checked=true pos=3/4 level=3 actions=click @[36,13,26,1]
+      - treeitem "Drinks" checked=false pos=4/4 level=1 actions=click @[36,14,26,1]
+    - button "OK" actions=click @[38,19,6,1]
+    - button "Cancel" actions=click @[48,19,6,1]

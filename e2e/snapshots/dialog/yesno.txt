@@ -1,0 +1,9 @@
+# name=dialog
+- generic
+  - text "Setup"
+  - alertdialog description="Save? Really?" @[34,11,29,6]
+    - text "Quit"
+    - text "Save?"
+    - text "Really?"
+    * button "Yes" actions=click @[40,15,5,1]
+    - button "No" actions=click @[50,15,5,1]

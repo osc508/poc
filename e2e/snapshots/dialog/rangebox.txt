@@ -1,0 +1,8 @@
+# name=dialog
+- generic
+  - dialog @[29,10,40,8]
+    - text "Volume"
+    - text "How loud"
+    * slider num=5 min=0 max=10 step=1 actions=increment,decrement @[32,13,33,1]
+    - button "OK" actions=click @[37,16,6,1]
+    - button "Cancel" actions=click @[49,16,6,1]

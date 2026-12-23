@@ -1,0 +1,11 @@
+# name=dialog
+- generic
+  - dialog @[34,9,30,11]
+    - text "Fruit"
+    - text "Choose one"
+    - listbox
+      - option "b, Bananas" pos=2/4 actions=click @[37,12,24,1]
+      - option "c, Cherries" pos=3/4 actions=click @[37,13,24,1]
+      * option "d, Dates" selected pos=4/4 actions=click @[37,14,24,1]
+    - button "OK" actions=click @[38,18,6,1]
+    - button "Cancel" actions=click @[48,18,6,1]

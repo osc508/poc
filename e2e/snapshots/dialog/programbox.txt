@@ -1,0 +1,15 @@
+# name=dialog
+- generic
+  - dialog @[29,7,40,14]
+    - text "Build"
+    - text "Output"
+    - log "Build" live=off @[30,10,38,8]
+      - text "one" @[30,10,38,1]
+      - text "two" @[30,11,38,1]
+      - text "100" @[30,12,38,1]
+      - text "101" @[30,13,38,1]
+      - text "102" @[30,14,38,1]
+      - text "103" @[30,15,38,1]
+      - text "104" @[30,16,38,1]
+      - text "105" @[30,17,38,1]
+    * button "OK" actions=click @[45,19,6,1]

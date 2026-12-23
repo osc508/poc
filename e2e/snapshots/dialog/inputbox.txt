@@ -1,0 +1,7 @@
+# name=dialog
+- generic
+  - dialog @[34,10,30,8]
+    - text "User"
+    * textbox "Your name" value="Zoë" actions=click sel=3-3 @[37,13,24,1]
+    - button "OK" actions=click @[38,16,6,1]
+    - button "Cancel" actions=click @[48,16,6,1]

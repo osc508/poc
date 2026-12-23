@@ -124,6 +124,10 @@ loaded into it to answer its requests.
 `e2e/molerat.py` drives molerat's `ratatui-pantry-osc508` example, a filterable
 checklist, with keys and with every kind of action it offers.
 
+`e2e/dialog.py` drives every widget of dialog, from its menus and checklists to
+its calendar and progress bars, as a shell script would, and checks the answers
+that the script gets.
+
 Box, Ghostty and kitty are terminals, so they're tried the other way round:
 run `demo/list.py` (or any of the programs) inside them with VoiceOver on.
 
@@ -214,6 +218,7 @@ GNOME Terminal's is in `osc508/vte`, because the whole patch is in VTE.
 | fzf | program | Go | in-band | sent | numeric, text |
 | atuin | program | Rust | in-band (needs the crossterm patch), and socket | sent | numeric, text |
 | crossterm | library | | passes the terminal's messages on as `Event::Sequence` | | |
+| dialog | program | C | in-band | sent | numeric |
 | molerat | library | Rust | in-band (needs the crossterm patch) | sent, if the app sets them | numeric, text |
 | opencode | program | TypeScript | in-band | sent | numeric, text |
 | OpenTUI | library | | | | |

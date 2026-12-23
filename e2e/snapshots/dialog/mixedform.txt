@@ -1,0 +1,10 @@
+# name=dialog
+- generic
+  - dialog @[31,9,36,10]
+    - text "User"
+    - text "Fill in"
+    * textbox "Name:" value="Ann" actions=click sel=0-0 @[43,12,20,1]
+    - textbox "Pin:" protected actions=click @[43,13,20,1]
+    - text "Host:" value="box" @[43,14,20,1]
+    - button "OK" actions=click @[39,17,6,1]
+    - button "Cancel" actions=click @[51,17,6,1]

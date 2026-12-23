@@ -1,0 +1,5 @@
+# name=dialog
+- generic
+  - dialog @[19,5,60,19]
+    - text "Fruit"
+    * textbox "b" value="Bananas pie" sel=11-11 @[26,12,48,1]

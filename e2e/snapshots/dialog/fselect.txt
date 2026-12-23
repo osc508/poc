@@ -1,0 +1,14 @@
+# name=dialog
+- generic
+  - dialog @[19,5,60,18]
+    - text "Open"
+    - listbox "Directories" @[22,8,26,8]
+      - option "." selected pos=1/3 actions=click @[22,8,26,1]
+      - option ".." pos=2/3 actions=click @[22,9,26,1]
+      - option "sub" pos=3/3 actions=click @[22,10,26,1]
+    - listbox "Files" @[50,8,26,8]
+      - option "one" selected pos=1/2 actions=click @[50,8,26,1]
+      - option "two" pos=2/2 actions=click @[50,9,26,1]
+    * textbox "File" value="files/" actions=click sel=6-6 @[22,18,54,1]
+    - button "OK" actions=click @[35,21,6,1]
+    - button "Cancel" actions=click @[51,21,6,1]

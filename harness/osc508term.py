@@ -219,7 +219,10 @@ class Terminal:
     def keys(self, spec: str):
         """Type keys, written like `abc<down><enter>`."""
         self._event("keys", spec)
-        self.write(parse_keys(spec))
+        keys = parse_keys(spec)
+        if self.modes.get(1):  # application cursor keys, which ncurses programs expect
+            keys = re.sub(rb"\x1b\[([ABCDHF])", b"\x1bO\\1", keys)
+        self.write(keys)
 
     def pump(self, timeout=0.1) -> bool:
         """Read what's there (waiting up to `timeout`). False once the program has gone."""

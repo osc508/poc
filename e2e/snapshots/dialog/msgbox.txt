@@ -1,0 +1,7 @@
+# name=dialog
+- generic
+  - alertdialog description="All red files are copied" @[39,11,19,6]
+    - text "Done"
+    - text "All red files"
+    - text "are copied"
+    * button "OK" actions=click @[43,15,6,1]

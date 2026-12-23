@@ -1,0 +1,7 @@
+# name=dialog
+- generic
+  - dialog @[29,8,40,12]
+    - text "Notes"
+    * textbox "Notes" value="Line 1\nLéine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLi…" multiline sel=9-9 @[32,10,34,6]
+    - button "OK" actions=click @[37,18,6,1]
+    - button "Cancel" actions=click @[49,18,6,1]

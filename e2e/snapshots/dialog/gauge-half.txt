@@ -1,0 +1,5 @@
+# name=dialog
+- generic
+  - dialog @[29,11,40,6]
+    - text "Copy"
+    * progressbar "Half way" num=50 min=0 max=100 @[33,14,32,1]
