@@ -239,7 +239,10 @@ with Dialog("--title", "Help", "--hfile", text, "--hline", "F1 for help", "--msg
     t.end("<enter>", 0)
 
 with Dialog("--yesno", "Go on?", 0, 0, "--and-widget", "--menu", "Choose one", 0, 0, 3, *items, case="and-widget") as t:
+    before = set(t.nodes)
     t.press("<enter>")
+    # Otherwise a button with a new label is all that a screen reader hears of.
+    r.check(before & set(t.nodes) == {1}, "only the root is the same in a second widget")
     r.check(at(t) == "a, Apples", "a second widget replaces the first")
     t.end("<enter>", 0, "a")
 
