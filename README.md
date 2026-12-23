@@ -141,7 +141,8 @@ harness/linux-session.sh sh -c 'ghostty -e python3 demo/list.py & sleep 3; pytho
 ```
 
 `e2e/ghostty_gtk.py` does that for Ghostty's GTK app
-(`~/osc508/ghostty-gtk`, branch `osc508-gtk`) with the demo program, and
+(the same `osc508` branch as the macOS app, built in `~/osc508/ghostty-gtk`
+unless `GHOSTTY_GTK` points at another build) with the demo program, and
 with fzf and lazygit when `FZF_LINUX` and `LAZYGIT_LINUX` point at Linux
 builds of them. On Fedora it needs `python3-gobject`, `at-spi2-core`,
 `xorg-x11-server-Xvfb`, `dbus-daemon` and `xdotool`.
@@ -196,13 +197,13 @@ Fixed on 21 December 2026:
 
 ## Status
 
-Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`,
-except molerat, VTE and Konsole, which aren't pushed yet.
+Each proof of concept is on the `osc508` branch of `github.com/osc508/{name}`.
+GNOME Terminal's is in `osc508/vte`, because the whole patch is in VTE.
 
 | Proof of concept | Kind | Library | Transport | Bounds | Actions |
 | --- | --- | --- | --- | --- | --- |
 | Box | terminal | | in-band and socket | used | numeric, text |
-| Ghostty | terminal | | in-band | used | numeric, text |
+| Ghostty | terminal | | in-band | used | numeric, text on macOS; none on Linux, as in GTK 4 only widgets have them |
 | kitty | terminal | | in-band | used | numeric, text |
 | GNOME Terminal (VTE) | terminal | | in-band | used | none, as in GTK 4 only widgets have them |
 | Konsole | terminal | | in-band | used | numeric, text |
