@@ -1,0 +1,6 @@
+# name=Tasks
+- group "Tasks"
+  - dialog "Command palette" @[0,0,80,24]
+    * combobox "Search for commands…" value="quit" expanded actions=focus,set_value,set_selection sel=4-4 @[4,4,75,3]
+    - listbox @[0,7,80,4]
+      > option "Quit, Quit the application as soon as possible" selected pos=1/1 actions=click,focus @[0,8,80,2]

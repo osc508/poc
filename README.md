@@ -93,6 +93,8 @@ lazygit   pass    6s    0            1
 molerat   pass    9s    0            0
 nanocoder pass    22s   0            0
 opencode  pass    17s   0            0
+posting   pass    44s   0            0
+textual   pass    107s  0            0
 wiki_cli  pass    15s   0            0
 zellij    pass    4s    0            1
 ```
@@ -120,6 +122,12 @@ prompt, command menu, model picker, a chat and a tool approval.
 `e2e/wiki_cli.py` drives wiki-cli, a Wikipedia search built on the same Ink,
 through a search, its results and a summary. `harness/fake_wikipedia.mjs` is
 loaded into it to answer its requests.
+
+`e2e/textual.py` sends Textual, a Python framework, the same messages as
+`e2e/ink.py`, and drives its small task list, `examples/tasks.py`, inline and
+fullscreen, and its command palette. `e2e/posting.py` drives Posting, an API
+client built on that Textual: it opens a request, edits it, sends it to a
+server on 127.0.0.1 and reads the response.
 
 `e2e/molerat.py` drives molerat's `ratatui-pantry-osc508` example, a filterable
 checklist, with keys and with every kind of action it offers.
