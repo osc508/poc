@@ -208,6 +208,7 @@ GNOME Terminal's is in `osc508/vte`, because the whole patch is in VTE.
 | GNOME Terminal (VTE) | terminal | | in-band | used | none, as in GTK 4 only widgets have them |
 | Konsole | terminal | | in-band | used | numeric, text |
 | iTerm2 | terminal | | in-band | used | numeric, text |
+| Windows Terminal | terminal | | in-band | used | numeric, text |
 | zellij | multiplexer | | in-band, composes panes | offset and clipped | routed to panes |
 | lazygit | program | Go | in-band | sent | numeric, text |
 | fzf | program | Go | in-band | sent | numeric, text |
