@@ -1,17 +1,17 @@
 # name=wiki
 - group "wiki"
   - document @[0,0,79,20]
-    * text value="River. Paragraph 1 of a long article about rivers, which go…" actions=focus,dismiss @[0,0,79,20]
+    * text value="River. Paragraph 1 of a long article about rivers, which go…" actions=focus,dismiss
     - text value="Paragraph 2 of a long article about rivers, which goes on f…" actions=focus,dismiss
     - text value="Paragraph 3 of a long article about rivers, which goes on f…" actions=focus,dismiss
     - text value="Paragraph 4 of a long article about rivers, which goes on f…" actions=focus,dismiss
     - text value="Paragraph 5 of a long article about rivers, which goes on f…" actions=focus,dismiss
-    - text value="Paragraph 6 of a long article about rivers, which goes on f…" actions=focus,dismiss
-    - text value="Paragraph 7 of a long article about rivers, which goes on f…" actions=focus,dismiss
-    - text value="Paragraph 8 of a long article about rivers, which goes on f…" actions=focus,dismiss
-    - text value="Paragraph 9 of a long article about rivers, which goes on f…" actions=focus,dismiss
-    - text value="Paragraph 10 of a long article about rivers, which goes on …" actions=focus,dismiss
-    - text value="Paragraph 11 of a long article about rivers, which goes on …" actions=focus,dismiss
-    - text value="Paragraph 12 of a long article about rivers, which goes on …" actions=focus,dismiss
+    - text value="Paragraph 6 of a long article about rivers, which goes on f…" actions=focus,dismiss @[0,0,79,2]
+    - text value="Paragraph 7 of a long article about rivers, which goes on f…" actions=focus,dismiss @[0,3,79,2]
+    - text value="Paragraph 8 of a long article about rivers, which goes on f…" actions=focus,dismiss @[0,6,79,2]
+    - text value="Paragraph 9 of a long article about rivers, which goes on f…" actions=focus,dismiss @[0,9,79,2]
+    - text value="Paragraph 10 of a long article about rivers, which goes on …" actions=focus,dismiss @[0,12,79,2]
+    - text value="Paragraph 11 of a long article about rivers, which goes on …" actions=focus,dismiss @[0,15,79,2]
+    - text value="Paragraph 12 of a long article about rivers, which goes on …" actions=focus,dismiss @[0,18,79,2]
   - button "Open article in browser" actions=click @[6,22,32,1]
   - button "Return to search" actions=click @[40,22,28,1]

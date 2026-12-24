@@ -1,2 +1,1 @@
 warning: interactive text without a label (§7.7)
-warning: interactive text without bounds (§7.5)
