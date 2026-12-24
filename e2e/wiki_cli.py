@@ -45,8 +45,12 @@ def search(t, text, n):
     results(t, n)
 
 
+def paragraphs(t):
+    return [t.nodes[i] for d in t.find_all("document") for i in d.get("children", [])]
+
+
 def summary(t, start):
-    t.wait(lambda: any((n.get("value") or "").startswith(start) for n in t.find_all("document")), "the summary")
+    t.wait(lambda: any((n.get("value") or "").startswith(start) for n in paragraphs(t)), "the summary")
     t.settle()
 
 
@@ -75,18 +79,21 @@ with start() as t:
     r.check(t.current().get("label") == "Otters in Singapore", "focusing a result selects it")
 
     t.act(t.find("option", "Otter"), "click")
-    summary(t, "Otters are")
+    summary(t, "Otter. Otters are")
     r.tree("summary", t)
-    r.check(t.focused()["role"] == "document", "the summary has focus")
+    r.check(t.focused()["value"].startswith("Otter. Otters are"), "the first paragraph has focus, and starts with the title")
+    t.keys("<down>")
+    t.wait(lambda: t.focused()["value"].startswith("They can"), "the second paragraph")
+    r.check(not paragraphs(t)[0]["value"].startswith("Otter. "), "the arrow keys move between paragraphs, without the title")
     t.act(t.find("button", "Open article in browser"), "click")
     t.wait(opened.exists, "the browser")
     t.settle()
     r.check("https://en.wikipedia.org/?curid=1" in opened.read_text(), "the button opens the article in the browser")
-    t.act(t.find("document"), "dismiss")
+    t.act(t.focused(), "dismiss")
     results(t, 3)
     r.check(t.current().get("label") == "Otter", "dismiss returns to the same result")
     t.keys("<enter>")
-    summary(t, "Otters are")
+    summary(t, "Otter. Otters are")
     t.act(t.find("button", "Return to search"), "click")
     results(t, 3)
     r.check(field(t).get("value") == "otter", "so does the button, with the search still there")
@@ -118,9 +125,9 @@ with start(rows=24, cols=80) as t:
     t.wait_for_tree(timeout=20)
     search(t, "river", 1)
     t.act(t.find("option", "River"), "click")
-    summary(t, "Paragraph 1 ")
+    summary(t, "River. Paragraph 1 ")
     r.tree("long-summary", t)
-    r.check("Paragraph 1 " in t.find("document")["value"] and "Paragraph 12 " in t.find("document")["value"],
+    r.check(len(paragraphs(t)) == 12 and paragraphs(t)[-1]["value"].startswith("Paragraph 12 "),
             "a summary that's taller than the screen is in the tree whole")
     t.keys("q")
     results(t, 1)

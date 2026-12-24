@@ -1,6 +1,8 @@
 # name=wiki region={"rows":13,"cursor":12}
 - group "wiki"
   - heading "Otter" level=1 @[0,1,7,3]
-  * document "Otter" value="Otters are carnivorous mammals in the subfamily Lutrinae.\n\n…" live=polite actions=dismiss @[0,5,100,3]
+  - document @[0,5,57,3]
+    * text value="Otter. Otters are carnivorous mammals in the subfamily Lutr…" actions=focus,dismiss @[0,5,57,3]
+    - text value="They can live up to 16 years." actions=focus,dismiss
   - button "Open article in browser" actions=click @[6,10,32,1]
   - button "Return to search" actions=click @[40,10,28,1]
