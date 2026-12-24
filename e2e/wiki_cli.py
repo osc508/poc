@@ -137,6 +137,21 @@ with start(rows=24, cols=80) as t:
     leave(t)
     r.problems("small", t)
 
+# So short that the results push the search field off the screen.
+with start(rows=12, cols=80) as t:
+    t.wait_for_tree(timeout=20)
+    t.keys("otter")
+    results(t, 3)
+    r.check(t.focused()["role"] == "combobox" and not t.focused().get("bounds"), "the search field is off the screen, and still has the focus")
+    t.keys("<down>")
+    t.settle()
+    r.check(t.current().get("label") == "Otterbein University", "the arrow keys still move through the results")
+    t.act(t.focused(), "set_value", value={"value": "river"})
+    results(t, 1)
+    r.check(t.focused().get("bounds"), "it gets its bounds back when it's on the screen again")
+    leave(t)
+    r.problems("short", t)
+
 with start(support=False) as t:
     t.wait(lambda: "Keywords" in t.screen_text(), "the search field", timeout=20)
     t.keys("otter")
