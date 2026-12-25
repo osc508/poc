@@ -40,6 +40,9 @@ for k, *want in STEPS[prog]:
     elif k[:2] == "c-": hold("ctrl", k[2:])
     elif k == "?": hold("shift", "/")
     else: press(k)
+    if k != "start":  # a slow start isn't a miss, so the next key waits up to 4 seconds for the words
+        end = time.time() + 4; heard = lambda: all(re.search(r"(?<!\w)(" + "|".join(map(re.escape, w.split("|"))) + ")", " ".join(got).lower()) for w in want)
+        while not heard() and time.time() < end: got += said(); time.sleep(.1)
     quiet(); time.sleep(.25)
     rows.append({"key": k, "want": want, "said": got + said(), "at": at}); print(rows[-1], flush=True)
     if app.poll() is not None and k != "start": break

@@ -35,8 +35,12 @@ def flash():  # when the white rectangle comes up, in the picture's time
     return [i / 50 for i in range(1, len(b)) if b[i] > 225 and b[i - 1] <= 225]
 def beep():  # when the beeps start, in the sound's time
     b = array.array("h", P.run(["ffmpeg", "-v", "error", "-i", str(wav), "-af", "aresample=16000,bandpass=f=3000:width_type=h:w=60,bandpass=f=3000:width_type=h:w=60", "-ac", "1", "-f", "s16le", "-"], capture_output=True).stdout)
-    p = [max(map(abs, b[i:i + 80])) for i in range(0, len(b) - 80, 80)]; top = max(p); loud = [x > top * .4 for x in p]
-    return [i / 200 for i in range(len(p) - 30) if loud[i] and not any(loud[max(0, i - 20):i]) and sum(loud[i:i + 36]) > 28]
+    p = [max(map(abs, b[i:i + 80])) for i in range(0, len(b) - 80, 80)]; o = []; i = 0
+    while i < len(p) - 34:  # Narrator turns other sounds down while it speaks, but only the beep stays at 3 kHz for 0.17 s
+        w = p[i:i + 34]
+        if min(w) > 1000 and min(w) > max(w) * .4: o.append(i / 200); i += 100
+        else: i += 1
+    return o
 v, a = flash(), beep(); print("marks", v, a, round(m2 - m1, 2), file=sys.stderr)
 pair = lambda x: min(((p, q) for p in x for q in x if q > p), key=lambda z: abs(z[1] - z[0] - (m2 - m1)), default=(0, 0)); (v1, v2), (a1, a2) = pair(v), pair(a)
 rate = (a2 - a1) / (v2 - v1) if v2 > v1 else 0; off = (v2 - v1) - (a2 - a1); (D / "sync.json").write_text(json.dumps({"picture": [v1, v2], "sound": [a1, a2], "clock": m2 - m1, "sound_lost": round(off, 3)}))
