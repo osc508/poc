@@ -16,7 +16,7 @@
   - button "Tools" @[23,29,7,1]
   - button "Experiments" @[30,29,13,1]
   - dialog "Commands" actions=dismiss @[30,8,60,13]
-    * combobox "Commands" placeholder="Search commands" expanded actions=focus,set_value,set_selection sel=0-0 @[34,9,47,1]
+    * combobox "Commands" value="" placeholder="Search commands" expanded actions=focus,set_value,set_selection sel=0-0 @[34,9,47,1]
     - button "Close" actions=click @[83,9,3,1]
     - listbox "Commands" @[30,11,60,9]
       - text "Suggested" @[34,11,56,1]

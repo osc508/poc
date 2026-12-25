@@ -31,5 +31,5 @@
     … 10 children not shown
   - log "Command log" actions=scroll_up,scroll_down,click @[41,27,78,1]
     … 1 children not shown
-  - text "Checkout: <space> | New branch: n | Delete: d | Rebase: r |…" @[0,29,103,1]
+  - text "Checkout: <space> | New branch: n | Delete: d | Rebase: r |…" @[0,29,<width>,1]
   - status

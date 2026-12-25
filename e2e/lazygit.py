@@ -35,10 +35,16 @@ git("branch", "feature")
 open(os.path.join(work, "a.txt"), "a").write("more a\n")
 open(os.path.join(work, "b.txt"), "w").write("b\n")
 
+# Without this it asks to update itself whenever there is a newer release.
+config = os.path.join(os.path.dirname(work), "config.yml")
+open(config, "w").write("update:\n  method: never\n")
 env = {k: v for k, v in git_env.items() if k.startswith("GIT_")}
+env["LG_CONFIG_FILE"] = config
 # The command log shows a random tip, and ages ("12 months ago") move with the clock.
 volatile = lambda n: n.get("role") == "log" or n.get("label") == "Log"  # noqa: E731
 ages = [(r'description="\d+[a-zA-Z]+"', 'description="<age>"')]
+# The key hints get the room that lazygit's version number leaves.
+where = ages + [(r"@\[0,29,\d+,1\]", "@[0,29,<width>,1]")]
 
 with Terminal([lazygit], isolate=True, rows=30, cols=120, cwd=work, env=env) as t:
     t.wait_for_tree(timeout=20)
@@ -49,7 +55,7 @@ with Terminal([lazygit], isolate=True, rows=30, cols=120, cwd=work, env=env) as 
     t.act(t.find("button", "Confirm"), "click")
     t.settle()
     r.check(not t.find_all("alertdialog"), "clicking Confirm closes the dialog")
-    r.tree("start", t, prune=volatile, subs=ages)
+    r.tree("start", t, prune=volatile, subs=where)
     t.keys("2")
     t.settle()
     r.check(t.focused()["role"] == "treeitem", "2 focuses the files tree")
@@ -66,7 +72,7 @@ with Terminal([lazygit], isolate=True, rows=30, cols=120, cwd=work, env=env) as 
     t.act(t.find("option", contains="feature"), "click")
     t.settle()
     r.check("feature" in t.focused()["label"], "click selects the feature branch")
-    r.tree("branches", t, prune=volatile, subs=ages)
+    r.tree("branches", t, prune=volatile, subs=where)
     t.keys("?")
     t.settle()
     r.check(t.focused()["role"] == "menuitem", "the keybindings menu opens with the focus on an item")
@@ -77,7 +83,17 @@ with Terminal([lazygit], isolate=True, rows=30, cols=120, cwd=work, env=env) as 
     r.check(first["role"] == "menuitem", "the filter names the current item")
     t.keys("<down>")
     t.settle()
-    r.check(t.focused()["role"] == "combobox" and t.current()["id"] != first["id"], "the current item follows the arrow keys")
+    second = t.current()
+    r.check(t.focused()["role"] == "menuitem" and second["id"] != first["id"], "Down moves the focus to the next item")
+    t.keys("<left>")
+    t.settle()
+    r.check(t.focused()["role"] == "combobox" and t.current()["id"] == second["id"], "Left goes back to the filter, which names the item")
+    t.keys("<down>")
+    t.settle()
+    r.check(t.focused()["role"] == "menuitem", "Down moves the focus to an item again")
+    t.keys("<bs>")
+    t.settle()
+    r.check(t.focused()["role"] == "combobox" and t.focused().get("value") == "commt", "deleting goes back to the filter")
     t.keys("<esc>")
     t.settle()
     if t.find_all("menu"):

@@ -37,5 +37,5 @@
     - text "+more a" @[41,7,78,1]
   - log "Command log" actions=scroll_up,scroll_down,click @[41,27,78,1]
     … 1 children not shown
-  - text "Stage: <space> | Commit: c | Stash: s | Discard: d | Reset:…" @[0,29,103,1]
+  - text "Stage: <space> | Commit: c | Stash: s | Discard: d | Reset:…" @[0,29,<width>,1]
   - status
