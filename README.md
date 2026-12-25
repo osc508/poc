@@ -16,6 +16,7 @@ what's here.
 | [`harness/`](harness) | `osc508term.py`, a fake terminal that runs a program in a pty and checks what it sends against the spec. `atspi_tree.py` and `linux-session.sh`, which read what a Linux terminal shows screen readers. `orca-speech.sh`, which logs what Orca says about it. |
 | [`demo/`](demo) | `list.py`, a tiny OSC 508 program for trying terminals and multiplexers. |
 | [`e2e/`](e2e) | One script per proof of concept, with saved trees and spec problems in `e2e/snapshots/`. |
+| [`recording/`](recording) | Recorded tests with VoiceOver, Orca, NVDA, JAWS and Narrator, and the title cards for joining the clips into one video. |
 | [`transcripts/`](transcripts) | The Claude Code sessions behind each proof of concept, as redacted Markdown. |
 
 Everything is Python 3 with the standard library only, on macOS and Linux,

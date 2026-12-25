@@ -1,0 +1,3 @@
+#!/bin/sh
+K=${VM_KEYS:-$HOME/osc508/windows-vm}
+exec scp -q -r -i "$K/id_ed25519" -o BatchMode=yes -o UserKnownHostsFile="$K/known_hosts" -P 2250 "$@"

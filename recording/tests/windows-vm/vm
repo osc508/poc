@@ -1,0 +1,4 @@
+#!/bin/sh
+K=${VM_KEYS:-$HOME/osc508/windows-vm}
+# Run a command in the Windows VM over ssh: vm <command>
+exec ssh -i "$K/id_ed25519" -o BatchMode=yes -o ConnectTimeout=15 -o UserKnownHostsFile="$K/known_hosts" -p 2250 "$VM_USER"@127.0.0.1 "$@"

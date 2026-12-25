@@ -1,0 +1,6 @@
+#!/bin/sh
+K=${VM_KEYS:-$HOME/osc508/windows-vm}
+# run a local ps1 in the VM: pw file.ps1 args
+f=$1; shift; b=$(basename $f)
+scp -q -i "$K/id_ed25519" -o BatchMode=yes -o UserKnownHostsFile="$K/known_hosts" -P 2250 "$f" "$VM_USER"@127.0.0.1:osc508/$b
+"$(dirname "$0")/vm" "powershell -NoProfile -ExecutionPolicy Bypass -File osc508\\$b $*"

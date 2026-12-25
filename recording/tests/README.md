@@ -1,0 +1,68 @@
+# Recorded screen reader tests
+
+Runs each proof of concept with a real screen reader, films it with the
+screen reader's voice, and compares what was said with what should have been.
+The recordings and results aren't in this repository.
+
+| | Screen readers | Terminals | One test |
+| --- | --- | --- | --- |
+| macOS | VoiceOver | Ghostty, kitty, iTerm2, Box | `./mac.sh "ghostty fzf" "kitty fzf"` |
+| Linux | Orca | Ghostty, GNOME Terminal, Konsole | `./linux.sh gnome-terminal fzf` |
+| Windows | NVDA, JAWS, Narrator | Windows Terminal | `VM_USER=you ./win-all.sh nvda fzf` |
+
+- `launch.py PROGRAM` starts a program with made-up data and a home folder of
+  its own. The model, Wikipedia and the API are pretend. The same file runs on
+  all three systems.
+- `steps.py` has the keys for each program, and the words that should be
+  heard after each one.
+- `dry.py PROGRAM...` runs the steps in the harness's fake terminal and prints
+  what has the focus. No screen reader needed.
+- `judge.py` checks one recording and `report.py` writes `clips.json` and
+  `RESULTS.md` from all of them, with `NOTES.md` at the end if there is one. `clips.json` can go to
+  `../title-cards/join.py`.
+
+Everything runs on a Mac with ffmpeg and Python 3.10 or later, and expects the
+osc508 repositories next to each other, as `NAME-osc508`, with the programs
+built.
+
+## macOS
+
+Build the small tools first:
+
+    for s in *.swift; do swiftc -O $s -o ${s%.swift}; done
+
+`mac.sh` turns VoiceOver on, takes the focus and presses real keys, so nobody
+can use the Mac meanwhile. It stops and waits when someone does, or when
+another window gets into the picture. It uses the acid test's runner from the
+spec repository and the iTerm2 fork's `tmp/run_iterm.py`, which isn't
+published.
+
+VoiceOver has to allow control by AppleScript. When a run ends, `mac.sh` turns
+VoiceOver itself off and leaves that setting alone.
+
+## Linux
+
+A Lima VM called `osc508`, with the Mac's home folder mounted. `linux-build.sh`
+and `linux-opencode.sh` build the programs in `~/matrix` in the VM.
+`session.sh` gives each test its own GNOME Shell, PipeWire and Orca. Nothing
+shows or sounds on the Mac.
+
+## Windows
+
+A VirtualBox VM called `osc508-windows`, reached over ssh on port 2250.
+`VM_USER` is the account in Windows and `VM_KEYS` the folder with the ssh key
+and `known_hosts` (`~/osc508/windows-vm` if not set). The programs are in
+`osc508` in the account's home folder, `launch.py`, `steps.py` and
+`windrive.py` in `osc508\matrix`, and `loop.ps1` and `clock.ps1` in `osc508`.
+VirtualBox films the picture and `loop.ps1` records the sound, and the guest's
+clock joins the two.
+
+- NVDA: `windows-vm/pw windows-vm/nvda-start.ps1`.
+- JAWS: `jaws-on.sh` restarts Windows and starts JAWS without a licence, which
+  runs for 40 minutes after each restart. `jaws/setup.ps1` adds a key that
+  saves the speech history. Put the account's name in `jaws/MyExtensions.jss`
+  first.
+- Narrator keeps no speech log, so its recordings have to be judged by ear.
+  Press Ctrl, Windows and Enter to turn it on.
+
+A busy computer breaks these recordings, so don't build anything meanwhile.
