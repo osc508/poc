@@ -20,7 +20,7 @@ def ok():
     seen = [l.split() for l in sh(D / "over", X, Y, W, H, drop.pid).splitlines()]
     other = [s for s in seen if int(s[0]) not in (r.pid, drop.pid) and s[2] not in ("VoiceOver", "Window_Server")]
     if other: raise Used(f"another window is in the picture: {other}")
-CODES = {"down": 125, "up": 126, "left": 123, "right": 124, "return": 36, "esc": 53, "tab": 48, "bs": 51, "space": 49}
+CODES = {"down": 125, "up": 126, "left": 123, "right": 124, "return": 36, "esc": 53, "tab": 48, "bs": 51, "space": 49, "/": 44}  # keystroke "/" seems to press the number pad's, on an American layout
 def front():
     if v.in_front(): return
     osa(f'tell application "System Events" to set frontmost of (first process whose unix id is {r.pid}) to true'); time.sleep(.4)
@@ -60,7 +60,8 @@ try:
         longest = max([len(x) for x in said if "You are currently" not in x] or [0]); time.sleep(max(0, min(6, longest / 17) - (time.time() - last)))
         said += v.take(); rows.append({"key": k, "want": want, "said": [x for x in said if x], "at": at}); print(rows[-1], flush=True)
         if r.pid not in r.pids(): break
-    time.sleep(8)  # lets VoiceOver finish, and trim.py cuts what's left
+    end = time.time() + 8  # lets VoiceOver finish, and trim.py cuts what's left
+    while time.time() < end and r.pid in r.pids(): time.sleep(.05)  # another app comes to the front once the terminal is gone, see tidy.py
 except Used as e: print("STOPPED:", e); status = 3
 except Exception as e: print("FAILED:", repr(e)); (out / "failed.txt").write_text(repr(e)); status = 4
 finally:

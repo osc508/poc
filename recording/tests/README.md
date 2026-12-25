@@ -20,6 +20,9 @@ The recordings and results aren't in this repository.
 - `idle_time.py results/*` finds where nothing is said, nothing changes on the
   screen and no key is pressed (needs numpy), and `trim.py` shortens that in
   copies in `trimmed`. Speech is never cut.
+- `tidy.py VIDEO...` ends a VoiceOver recording just before another window gets into
+  the picture (needs numpy). Run it on every take before anyone else sees it: when
+  the terminal closes, macOS brings the next app to the front, whatever it shows.
 - `judge.py` checks one recording and `report.py` writes `clips.json` and
   `RESULTS.md` from all of them, with `NOTES.md` at the end if there is one. `clips.json` can go to
   `../title-cards/join.py`.
