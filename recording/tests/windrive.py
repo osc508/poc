@@ -70,6 +70,7 @@ try:
         rows.append({"key": k, "want": want, "said": L.said(least, most, want), "at": at}); print(rows[-1], file=out)
         if not U.IsWindow(h): break
 finally:
+    time.sleep(10)  # lets the screen reader finish, and trim.py cuts what's left
     print("END", now(), file=out); (M / "steps.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
     if U.IsWindow(h): U.PostMessageW(h, 0x10, 0, 0)
     print("done", file=out)

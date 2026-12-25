@@ -1,12 +1,17 @@
 """trim.py [NAME...]: shortens the stretches that idle_time.py found, and writes trimmed/NAME.mp4. The recordings stay as they are.
 
 A stretch becomes 1.2 seconds, 0.4 before the first word, 0.8 at the end, and 2.5 after a key that should have said something
-and didn't, because that silence is the result. Speech, anything new on the screen and what's around them are never cut."""
+and didn't, because that silence is the result. Speech, anything new on the screen and what's around them are never cut,
+except a phrase after the last key that the recording cuts off anyway."""
 import json, os, pathlib, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 B = pathlib.Path(__file__).resolve().parent; O = B / "trimmed"; O.mkdir(exist_ok=True)
 def plan(d):
     j = json.loads((d / "idle.json").read_text()); r = json.loads((d / "result.json").read_text()); n = j["n"]
+    t = int(j["keys"][-1][1] * 10); l = j["loud"]
+    if n - 1 - l.rfind("1") < 2:  # it stops in the middle of a word, so stop at the last pause after the last key instead
+        g = [m for m in re.finditer("00+", l) if t + 5 <= m.start() <= t + 60]
+        if g: n = min(n, g[-1].start() + min(8, len(g[-1][0]))); j["loud"], j["new"] = l[:n], j["new"][:n]
     s = "".join("#" if "1" in p else "." for p in zip(j["loud"], j["new"])); missed = [k for k, *_ in r["missed"]] if "narrator" not in d.name else []
     quiet = [t * 10 for k, t in j["keys"] if k in missed and k != "start"]; keep = []; at = 0; first = j["loud"].find("1")
     for m in re.finditer(r"\.+", s):

@@ -60,7 +60,7 @@ try:
         longest = max([len(x) for x in said if "You are currently" not in x] or [0]); time.sleep(max(0, min(6, longest / 17) - (time.time() - last)))
         said += v.take(); rows.append({"key": k, "want": want, "said": [x for x in said if x], "at": at}); print(rows[-1], flush=True)
         if r.pid not in r.pids(): break
-    time.sleep(.8)
+    time.sleep(8)  # lets VoiceOver finish, and trim.py cuts what's left
 except Used as e: print("STOPPED:", e); status = 3
 except Exception as e: print("FAILED:", repr(e)); (out / "failed.txt").write_text(repr(e)); status = 4
 finally:

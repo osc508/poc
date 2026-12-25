@@ -43,7 +43,7 @@ for k, *want in STEPS[prog]:
     quiet(); time.sleep(.25)
     rows.append({"key": k, "want": want, "said": got + said(), "at": at}); print(rows[-1], flush=True)
     if app.poll() is not None and k != "start": break
-time.sleep(1)
+time.sleep(8)  # lets Orca finish, and trim.py cuts what's left
 (OUT / "steps.json").write_text(json.dumps(rows, ensure_ascii=False))
 pipe.send_event(Gst.Event.new_eos()); msg = pipe.get_bus().timed_pop_filtered(10 * Gst.SECOND, Gst.MessageType.EOS | Gst.MessageType.ERROR)
 print("end", msg and msg.type, flush=True); pipe.set_state(Gst.State.NULL); app.terminate(); first.terminate()
