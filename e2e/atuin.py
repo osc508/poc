@@ -48,6 +48,14 @@ with search() as t:
     r.check(t.focused().get("sel") == {"anchor": 3, "focus": 3}, "the caret follows the arrow keys")
     t.keys("<right><right>")
     t.settle()
+    t.keys("<up>")
+    t.settle()
+    r.check(t.focused()["role"] == "option", "Up moves the focus to a result")
+    t.keys("<left>")
+    t.settle()
+    r.check(t.focused()["role"] == "combobox" and t.current()["role"] == "option", "Left goes back to the search field, which names the result")
+    t.keys("<right>")
+    t.settle()
     if t.modes.get(2509):
         # With crossterm passing the terminal's messages on (the crossterm-osc508 patch), atuin
         # hears demand, idle and actions in-band and needs no socket.
@@ -56,6 +64,7 @@ with search() as t:
         t.act(t.find("option", contains="cargo build"), "focus")
         t.settle()
         r.check("cargo build" in t.current()["label"], "focus action moves to cargo build")
+        r.check(t.focused()["role"] == "option", "and the focus goes along")
     else:
         r.check(not any(n.get("actions") for n in t.find_all("option")),
                 "offers no actions in-band, since they'd arrive only over the socket")

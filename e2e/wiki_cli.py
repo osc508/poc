@@ -126,9 +126,11 @@ with start() as t:
     t.wait(opened.exists, "the browser")
     t.settle()
     r.check("https://en.wikipedia.org/?curid=1" in opened.read_text(), "the button opens the article in the browser")
+    status = t.find("status")["id"]
     t.act(t.focused(), "dismiss")
     results(t, 3)
     r.check(t.current().get("label") == "Otter", "dismiss returns to the same result")
+    r.check(t.find("status")["id"] == status, "the result count is the same element as before, so it isn't announced again")
     t.keys("<enter>")
     summary(t, "Otter. Otters are")
     t.act(t.find("button", "Return to search"), "click")

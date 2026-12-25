@@ -4,5 +4,6 @@
   - document @[0,5,57,3]
     * text value="Otter. Otters are carnivorous mammals in the subfamily Lutr…" actions=focus,dismiss @[0,5,57,1]
     - text value="They can live up to 16 years." actions=focus,dismiss @[0,7,57,1]
+  - status value="3 results"
   - button "Open article in browser" actions=click @[6,10,32,1]
   - button "Return to search" actions=click @[40,10,28,1]
