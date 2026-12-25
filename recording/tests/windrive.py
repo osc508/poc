@@ -1,6 +1,6 @@
 """windrive.py READER PROGRAM: runs in the Windows VM's desktop. Opens the program in our Windows Terminal, presses keys and
 writes what the screen reader said after each. NVDA is read from its log, JAWS from its speech history, Narrator only by ear."""
-import ctypes, datetime, json, pathlib, re, subprocess, sys, time
+import ctypes, datetime, json, math, pathlib, re, struct, subprocess, sys, time
 from ctypes import wintypes
 D = pathlib.Path.home() / "osc508"; M = D / "matrix"; sys.path.insert(0, str(M)); from steps import STEPS
 reader, prog = sys.argv[1:3]; U = ctypes.windll.user32; EXE = str(D / "t4/terminal-0.0.1.0/WindowsTerminal.exe"); out = open(M / "out.txt", "w", encoding="utf-8", buffering=1)
@@ -49,9 +49,25 @@ class Jaws:
         time.sleep(.15); r = [x.strip() for x in s.o.read_bytes().decode("utf-16").splitlines() if x.strip()]; time.sleep(min(5, max([len(x) for x in r] or [0]) / 18)); return r
 class Ear:
     def said(s, least, most, want=()): time.sleep(least + 3.5); return []
+def mark():
+    """A white rectangle and a 3 kHz beep at the same moment. win.py lines the picture and the sound up by them, then cuts them off."""
+    W = ctypes.windll.winmm; rate = 48000; o = ctypes.c_void_p(); f = struct.pack("<HHIIHHH", 1, 1, rate, rate * 2, 2, 16, 0)
+    pcm = b"\0\0" * (rate // 2) + b"".join(struct.pack("<h", int(16000 * math.sin(2 * math.pi * 3000 * i / rate))) for i in range(rate // 5)) + b"\0\0" * (rate // 5)
+    class Hdr(ctypes.Structure): _fields_ = [("data", ctypes.c_char_p), ("n", wintypes.DWORD), ("rec", wintypes.DWORD), ("user", ctypes.c_void_p), ("flags", wintypes.DWORD), ("loops", wintypes.DWORD), ("next", ctypes.c_void_p), ("res", ctypes.c_void_p)]
+    class Time(ctypes.Structure): _fields_ = [("type", wintypes.UINT), ("v", wintypes.DWORD * 2)]
+    U.CreateWindowExW.restype = wintypes.HWND; U.CreateWindowExW.argtypes = [wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD] + [ctypes.c_int] * 4 + [ctypes.c_void_p] * 4
+    w = U.CreateWindowExW(0x08000088, "STATIC", "", 0x80000006, 0, 0, 800, 540, None, None, None, None)
+    if W.waveOutOpen(ctypes.byref(o), -1, f, 0, 0, 0): raise RuntimeError("no sound device")
+    h = Hdr(pcm, len(pcm)); W.waveOutPrepareHeader(o, ctypes.byref(h), ctypes.sizeof(h)); W.waveOutWrite(o, ctypes.byref(h), ctypes.sizeof(h)); t = Time(2); end = time.monotonic() + 5
+    while time.monotonic() < end:
+        t.type = 2; W.waveOutGetPosition(o, ctypes.byref(t), ctypes.sizeof(t))
+        if t.v[0] >= rate // 2: break
+        time.sleep(.001)
+    U.ShowWindow(w, 4); U.UpdateWindow(w); ctypes.windll.dwmapi.DwmFlush(); print("MARK", now(), t.v[0], file=out); time.sleep(.3); U.DestroyWindow(w); time.sleep(.3)
+    W.waveOutReset(o); W.waveOutUnprepareHeader(o, ctypes.byref(h), ctypes.sizeof(h)); W.waveOutClose(o)
 ctypes.windll.kernel32.SetThreadExecutionState(0x80000003); U.SetProcessDPIAware()
 for w in windows(): U.PostMessageW(w, 0x10, 0, 0)
-time.sleep(1); before = windows(); L = {"nvda": Nvda, "jaws": Jaws, "narrator": Ear}[reader](); py = sys.executable.replace("pythonw", "python")
+time.sleep(2); mark(); time.sleep(.5); before = windows(); L = {"nvda": Nvda, "jaws": Jaws, "narrator": Ear}[reader](); py = sys.executable.replace("pythonw", "python")
 (M / "go.cmd").write_text(f'@set PYTHONUTF8=1\r\n@"{py}" "{M}\\launch.py" {prog} 3\r\n')
 subprocess.Popen([EXE, "-w", "new", "--title", prog, "--suppressApplicationTitle", "cmd", "/c", str(M / "go.cmd")]); end = time.monotonic() + 25
 while not (new := windows() - before) and time.monotonic() < end: time.sleep(.02)
@@ -73,4 +89,4 @@ finally:
     time.sleep(10)  # lets the screen reader finish, and trim.py cuts what's left
     print("END", now(), file=out); (M / "steps.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
     if U.IsWindow(h): U.PostMessageW(h, 0x10, 0, 0)
-    print("done", file=out)
+    time.sleep(.5); mark(); time.sleep(.5); print("done", file=out)

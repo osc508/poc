@@ -17,7 +17,7 @@ public class Loop {
     C(r.Initialize(0,0,10000000,0,f,IntPtr.Zero)); C(c.Initialize(0,0x20000,10000000,0,f,IntPtr.Zero));
     C(r.GetService(ref rc,out o)); IRen ren=(IRen)o; C(c.GetService(ref cc,out o)); ICap cap=(ICap)o;
     uint size; C(r.GetBufferSize(out size)); IntPtr b; C(ren.GetBuffer(size,out b)); C(ren.ReleaseBuffer(size,2));
-    C(c.Start()); C(r.Start()); string t0=null; long total=0; DateTime end=DateTime.UtcNow.AddSeconds(max);
+    C(c.Start()); C(r.Start()); string t0=null; long total=0; var pk=new System.Text.StringBuilder(); DateTime end=DateTime.UtcNow.AddSeconds(max);
     using(var w=new BinaryWriter(File.Create(path))){
       byte[] fmt=new byte[18+ex]; Marshal.Copy(f,fmt,0,fmt.Length);
       w.Write(new char[]{'R','I','F','F'}); w.Write(0); w.Write(new char[]{'W','A','V','E','f','m','t',' '}); w.Write(fmt.Length); w.Write(fmt); w.Write(new char[]{'d','a','t','a'}); long at=w.BaseStream.Position; w.Write(0);
@@ -26,10 +26,10 @@ public class Loop {
         uint pad; r.GetCurrentPadding(out pad); if(size-pad>0){ if(ren.GetBuffer(size-pad,out b)>=0) ren.ReleaseBuffer(size-pad,2); }
         uint n; cap.GetNextPacketSize(out n);
         while(n>0){ uint k,fl; ulong p,q; IntPtr data; if(cap.GetBuffer(out data,out k,out fl,out p,out q)<0) break; if(t0==null) t0=DateTime.UtcNow.AddSeconds(-(double)k/rate).ToString("o");
-          byte[] buf=new byte[k*al]; if((fl&2)==0) Marshal.Copy(data,buf,0,buf.Length); w.Write(buf); total+=buf.Length; cap.ReleaseBuffer(k); cap.GetNextPacketSize(out n); }
+          byte[] buf=new byte[k*al]; if((fl&2)==0) Marshal.Copy(data,buf,0,buf.Length); w.Write(buf); total+=buf.Length; pk.Append(q).Append(" ").Append(k).Append(" ").Append(fl).Append("\n"); cap.ReleaseBuffer(k); cap.GetNextPacketSize(out n); }
         Thread.Sleep(10); }
       w.Seek((int)at,SeekOrigin.Begin); w.Write((int)total); w.Seek(4,SeekOrigin.Begin); w.Write((int)(at+total-4)); }
-    c.Stop(); r.Stop(); return t0+" rate "+rate+" ch "+ch+" bits "+bits+" sec "+(double)total/al/rate; }
+    File.WriteAllText(path+".packets",pk.ToString()); c.Stop(); r.Stop(); return t0+" rate "+rate+" ch "+ch+" bits "+bits+" sec "+(double)total/al/rate; }
 }
 "@
 $r=try{[Loop]::Run($out,"$out.stop",$max)}catch{"ERR $($_.Exception.ToString())"}

@@ -56,9 +56,12 @@ A VirtualBox VM called `osc508-windows`, reached over ssh on port 2250.
 `VM_USER` is the account in Windows and `VM_KEYS` the folder with the ssh key
 and `known_hosts` (`~/osc508/windows-vm` if not set). The programs are in
 `osc508` in the account's home folder, `launch.py`, `steps.py` and
-`windrive.py` in `osc508\matrix`, and `loop.ps1` and `clock.ps1` in `osc508`.
-VirtualBox films the picture and `loop.ps1` records the sound, and the guest's
-clock joins the two.
+`windrive.py` in `osc508\matrix`, and `loop.ps1` in `osc508`.
+VirtualBox films the picture and `loop.ps1` records the sound. `windrive.py`
+shows a white flash and plays a beep at the same moment, before and after the
+test, and `win.py` lines the two up by them and cuts them off. The sound card
+in the VM runs unevenly, so `loop.ps1` also writes down when each bit of sound
+was played, and `win.py` corrects the pauses between words by that.
 
 - NVDA: `windows-vm/pw windows-vm/nvda-start.ps1`.
 - JAWS: `jaws-on.sh` restarts Windows and starts JAWS without a licence, which
