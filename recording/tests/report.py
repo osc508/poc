@@ -14,8 +14,10 @@ for d in sorted(B.iterdir()):
     except Exception: continue
     o, s, rest = d.name.split("-", 2); t, p = rest.rsplit("-", 1); n, lang, fw, repo = PROG[p]; r = {**r, "missed": [], "verdict": "recorded"} if s == "narrator" else r  # it writes no log, so somebody has to listen
     v = d / "video.mp4"; lanes.setdefault((OS[o], SR[s], TERM[t]), {})[p] = r
-    clips.append({"file": str(v.relative_to(T)) if v.exists() else None, "date": datetime.date.fromtimestamp((v if v.exists() else d).stat().st_mtime).isoformat(), "spec": SPEC, "os": OS[o], "reader": SR[s], "terminal": TERM[t],
-      "program": n, "language": lang, **({"framework": fw} if fw else {}), "program_commit": commit(repo), "result": r["verdict"] if s != "narrator" else "recorded, not judged", "passed": None if s == "narrator" else r["verdict"] == "all heard" and r["recording"] == "ok", "recording": r["recording"], "seconds": r.get("seconds"), "missed": r["missed"]})
+    cut = T / "trimmed" / f"{d.name}.mp4"; use = cut if cut.exists() else v  # trim.py made it
+    seconds = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", cut], capture_output=True, text=True).stdout) if use is cut else r.get("seconds")
+    clips.append({"file": str(use.relative_to(T)) if use.exists() else None, "original": str(v.relative_to(T)) if v.exists() else None, "date": datetime.date.fromtimestamp((v if v.exists() else d).stat().st_mtime).isoformat(), "spec": SPEC, "os": OS[o], "reader": SR[s], "terminal": TERM[t],
+      "program": n, "language": lang, **({"framework": fw} if fw else {}), "program_commit": commit(repo), "result": r["verdict"] if s != "narrator" else "recorded, not judged", "passed": None if s == "narrator" else r["verdict"] == "all heard" and r["recording"] == "ok", "recording": r["recording"], "seconds": seconds, "missed": r["missed"]})
 (T / "clips.json").write_text(json.dumps(clips, ensure_ascii=False, indent=1))
 sym = lambda r: "–" if not r else {"all heard": "yes", "some missed": f"{r['heard']}/{r['steps']}", "nothing heard": "silent", "no run": "no run", "recorded": "recorded"}[r["verdict"]] + ("" if r["recording"] == "ok" else " (no video)" if r["recording"] == "NONE" else " (no sound)")
 P = list(STEPS); m = ["# Every proof of concept with every screen reader", "", f"{len(clips)} recorded tests. \"yes\" means that everything expected was said.", "", "| System | Screen reader | Terminal | " + " | ".join(P) + " |", "|" + " --- |" * (3 + len(P))]

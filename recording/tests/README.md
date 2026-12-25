@@ -17,6 +17,9 @@ The recordings and results aren't in this repository.
   heard after each one.
 - `dry.py PROGRAM...` runs the steps in the harness's fake terminal and prints
   what has the focus. No screen reader needed.
+- `idle_time.py results/*` finds where nothing is said, nothing changes on the
+  screen and no key is pressed (needs numpy), and `trim.py` shortens that in
+  copies in `trimmed`. Speech is never cut.
 - `judge.py` checks one recording and `report.py` writes `clips.json` and
   `RESULTS.md` from all of them, with `NOTES.md` at the end if there is one. `clips.json` can go to
   `../title-cards/join.py`.
