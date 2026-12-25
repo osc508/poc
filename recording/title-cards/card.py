@@ -1,7 +1,7 @@
 """Draws one title card as a 1280x720 PNG with headless Chrome. No window opens.
 card.py OUT.png DATE SPEC OS READER TERMINAL PROGRAM LANGUAGE [FRAMEWORK]
 CHROME is the path of the browser, and SCALE multiplies the size in pixels (default 1)."""
-import html, os, subprocess, sys, tempfile
+import html, os, subprocess, sys, tempfile, time
 from pathlib import Path
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 LOGO = Path(__file__).resolve().parent / "logo.svg"
@@ -13,10 +13,17 @@ b{display:block;white-space:nowrap;font-size:72px;font-weight:600;line-height:1.
 .b p{color:#b3b3b3;font-size:34px;margin-top:10px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:22px 36px;align-items:baseline}
 dt{color:#b3b3b3;font-size:30px}
-dd{font-weight:600;font-size:44px}"""
+dd{font-weight:600;font-size:44px;text-wrap:balance}"""
 
 def shoot(page, out, scale="1"):
     """Saves a picture of an HTML page."""
+    for tries_left in (2, 1, 0):  # Chrome sometimes fails on a busy computer.
+        try: return shoot_once(page, out, scale)
+        except subprocess.SubprocessError:
+            if not tries_left: raise
+            time.sleep(3)
+
+def shoot_once(page, out, scale):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         (Path(d) / "page.html").write_text(page)
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", f"--user-data-dir={d}/profile", "--window-size=1280,720",

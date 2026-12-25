@@ -1,10 +1,10 @@
 """Makes names.mp4: the voice reads a numbered list of the names it might get wrong, with the list on screen."""
 import html, subprocess, tempfile
 from card import shoot
-from voice import SAY, VOICE, seconds
+from voice import say, VOICE, seconds
 TRY = ["linnucks", "linnix", "lynn ux"]
 NAMES = ["GNOME Terminal", "Konsole", "iTerm2", "kitty", "NVDA", "JAWS", "lazygit", "atuin", "zellij", "molerat", "opencode", "nanocoder", "gocui", "Ratatui", "OpenTUI", "Textual", "ncurses"]
-items = [("Linux", t) for t in TRY] + [(n, SAY.get(n, n)) for n in NAMES]
+items = [("Linux", t) for t in TRY] + [(n, say(n)) for n in NAMES]
 text = " ".join(f"{i}. {s}. [[slnc 500]]" for i, (_, s) in enumerate(items, 1))
 page = "<!doctype html><meta charset=utf-8><style>body{margin:0;padding:50px 80px;box-sizing:border-box;width:1280px;height:720px;background:#1a1a1a;color:#eee;font:600 36px/62px system-ui}ol{columns:2;margin:0;padding-left:50px}li::marker{color:#b3b3b3}</style><ol>" + "".join(f"<li>{html.escape(n)}" for n, _ in items) + "</ol>"
 with tempfile.TemporaryDirectory() as d:
