@@ -1,6 +1,6 @@
 # name=Posting
 - group "Posting"
-  * dialog "Jump to, press a key" @[0,0,120,44]
+  * dialog "Jump to, press a key" description="1, Method. 2, URL. tab, Requests. w, Body tab. a, Response …" @[0,0,120,44]
     - text "1, Method" @[3,2,3,1]
     - text "2, URL" @[14,2,3,1]
     - text "3, Requests tab" @[3,5,3,1]

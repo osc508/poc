@@ -4,8 +4,8 @@
   * combobox "Search history" value="" description="filter: global, mode: fuzzy" expanded actions=set_value sel=0-0 @[1,28,98,1]
   - status "5 results" live=polite
   - listbox "Results" @[1,2,98,26]
-    > option "make install, <age>, took 0 milliseconds, in unknow…" selected pos=1/5 actions=click,focus @[1,27,98,1]
-    - option "ls -la, <age>, took 0 milliseconds, in unknown, exi…" pos=2/5 actions=click,focus @[1,26,98,1]
-    - option "git status, <age>, took 0 milliseconds, in unknown,…" pos=3/5 actions=click,focus @[1,25,98,1]
-    - option "cargo test, <age>, took 0 milliseconds, in unknown,…" pos=4/5 actions=click,focus @[1,24,98,1]
-    - option "cargo build --release, <age>, took 0 milliseconds, …" pos=5/5 actions=click,focus @[1,23,98,1]
+    > option "make install, <age>" selected pos=1/5 actions=click,focus @[1,27,98,1]
+    - option "ls -la, <age>" pos=2/5 actions=click,focus @[1,26,98,1]
+    - option "git status, <age>" pos=3/5 actions=click,focus @[1,25,98,1]
+    - option "cargo test, <age>" pos=4/5 actions=click,focus @[1,24,98,1]
+    - option "cargo build --release, <age>" pos=5/5 actions=click,focus @[1,23,98,1]

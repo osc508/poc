@@ -19,7 +19,7 @@ zellij = r.need(repo("zellij") / "target" / "release" / "zellij", "Run `cargo bu
 fzf = repo("fzf") / "bin" / "fzf"
 
 
-def run_zellij(inner):
+def run_zellij(inner, options=""):
     env, home = isolated_env()
     # macOS caps socket paths at 103 bytes, and $TMPDIR is long there.
     sock = tempfile.mkdtemp(prefix="z508-", dir="/tmp")
@@ -27,7 +27,7 @@ def run_zellij(inner):
     os.makedirs(os.path.join(home, ".config", "zellij"), exist_ok=True)
     config = os.path.join(home, ".config", "zellij", "config.kdl")
     with open(config, "w") as f:
-        f.write("show_startup_tips false\nshow_release_notes false\nshow_setup_screen false\n")
+        f.write("show_startup_tips false\nshow_release_notes false\nshow_setup_screen false\n" + options)
     layout = os.path.join(home, "layout.kdl")
     with open(layout, "w") as f:
         f.write(f"""layout {{
@@ -84,6 +84,34 @@ try:
     t.close(timeout=5)
     r.check(not t.session, "zellij ends the session when it exits")
     r.problems("demo", t)
+finally:
+    if t.fd is not None:
+        t.kill()
+        t.close(0)
+
+# zellij's own question before it closes, which is a plugin in a popup.
+t = run_zellij("exec sh -i", 'on_quit "ask_detach"\n')
+try:
+    t.wait(lambda: "$" in t.screen_text(), "the shell's prompt", timeout=30)
+    t.settle()
+    t.keys("<c-q>")
+    t.wait(lambda: t.find_all("alertdialog"), "the question's tree", timeout=30)
+    t.settle()
+    r.tree("close", t, prune=panes)
+    r.check(t.find("alertdialog")["label"] == "Close this window?", "the question is a named dialog")
+    r.check(t.focused()["label"].startswith("Detach"), "the focus is on its first choice")
+    t.keys("<down>")
+    t.wait(lambda: t.focused()["label"].startswith("Quit"), "the focus on the second choice")
+    r.check(True, "the focus follows the arrow keys")
+    t.keys(" ")
+    t.wait(lambda: "Always do this, on" in str(t.announcements), "the switch's new state")
+    r.check(t.find("switch")["checked"] is True, "Space turns the switch on, and it says so")
+    t.keys("<esc>")
+    t.wait(lambda: not t.find_all("alertdialog"), "the question gone")
+    r.check(True, "Escape takes the question out of the tree")
+    t.kill()
+    t.close(timeout=5)
+    r.problems("close", t)
 finally:
     if t.fd is not None:
         t.kill()

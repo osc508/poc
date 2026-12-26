@@ -1,0 +1,2 @@
+warning: focused node without bounds (§7.5)
+warning: interactive tab without bounds (§7.5)

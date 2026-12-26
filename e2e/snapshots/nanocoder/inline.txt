@@ -1,4 +1,4 @@
 # name=nanocoder region={"rows":8,"cursor":7} presentation=supplement
 - group "nanocoder"
   * textbox "Message" value="" placeholder="Ask anything..." multiline actions=set_value,set_selection sel=0-0 @[4,3,15,1]
-  - status value="normal mode on (Shift+Tab to cycle) · tune: full (auto)" @[1,5,57,1]
+  - status value="normal mode on (Shift+Tab to cycle) · tune: full (auto)" live=off @[1,5,57,1]

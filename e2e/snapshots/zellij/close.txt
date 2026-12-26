@@ -1,0 +1,14 @@
+# name=zellij
+- group "zellij session e2e508"
+  - tablist "Tabs"
+    - tab "first" selected pos=1/2 actions=click
+    - tab "second" pos=2/2 actions=click
+  - tabpanel "first"
+    - terminal "sh -c exec sh -i" value="sh-3.2$" multiline readonly actions=click sel=7-7 @[0,1,49,29]
+    - terminal "sh -c echo hello from the shell pane; exec sh" value="hello from the shell pane\nsh-3.2$" multiline readonly actions=click sel=33-33 @[50,1,50,29]
+    - alertdialog "Close this window?" description="Space switches \"Always do this\", which is off"
+      - listbox "Choices"
+        * option "Detach (the session keeps running)" selected pos=1/3
+        - option "Quit (ends session 'e2e508')" pos=2/3
+        - option "Cancel" pos=3/3
+      - switch "Always do this" checked=false

@@ -155,7 +155,7 @@ def fzf():
         r.check(any("selection-changed list" in e for e in events), "fzf's list says when its current item moves")
         current = [t.find("list").get_selected_child(0).get_name()]
         r.check(current == ["damson"], f"and that it's damson: {current}")
-        r.check("focused" in at.describe(t.find("combo box"), False), "while the focus stays on the field")
+        r.check(any("focused list item 'damson'" in e for e in events), "and the focus goes along")
         apples = t.find("combo box").get_relation_set()
         r.check(any(rel.get_relation_type() == at.Atspi.RelationType.CONTROLLER_FOR for rel in apples),
                 "the field says which list it controls")
@@ -167,13 +167,15 @@ def lazygit():
         return r.note("LAZYGIT_LINUX not set, lazygit skipped")
     repo = tempfile.mkdtemp()
     state = tempfile.mkdtemp()
+    config = pathlib.Path(state, "lazygit.yml")
+    config.write_text("update: {method: never}\n")  # or a prompt may be in the way
     git = ["git", "-C", repo, "-c", "user.name=Test", "-c", "user.email=test@example.com"]
     subprocess.run(["git", "init", "-q", repo], check=True)
     for name, message in (("a.txt", "First commit"), ("b.txt", "Add b")):
         pathlib.Path(repo, name).write_text(name)
         subprocess.run(git + ["add", name], check=True)
         subprocess.run(git + ["commit", "-qm", message], check=True)
-    with Terminal("sh", "-c", f"cd {repo} && HOME={state} XDG_STATE_HOME={state} exec {path}") as t:
+    with Terminal("sh", "-c", f"cd {repo} && HOME={state} XDG_STATE_HOME={state} exec {path} --use-config-file {config}") as t:
         tree = t.tree(want="Commits")
         r.check("list 'Commits'" in tree, "lazygit's panels are there")
         t.act(keys="Return")

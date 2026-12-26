@@ -104,13 +104,15 @@ lazygit = os.environ.get("LAZYGIT_LINUX")
 if lazygit:
     repo = tempfile.mkdtemp()
     state = tempfile.mkdtemp()
+    config = pathlib.Path(state, "lazygit.yml")
+    config.write_text("update: {method: never}\n")  # or a prompt may be in the way
     git = ["git", "-C", repo, "-c", "user.name=Test", "-c", "user.email=test@example.com"]
     subprocess.run(["git", "init", "-q", repo], check=True)
     for name, message in (("a.txt", "First commit"), ("b.txt", "Add b")):
         pathlib.Path(repo, name).write_text(name)
         subprocess.run(git + ["add", name], check=True)
         subprocess.run(git + ["commit", "-qm", message], check=True)
-    cmd = f"cd {repo} && HOME={state} XDG_STATE_HOME={state} exec {lazygit}"
+    cmd = f"cd {repo} && HOME={state} XDG_STATE_HOME={state} exec {lazygit} --use-config-file {config}"
     with Ghostty("sh", "-c", cmd) as g:
         tree = g.tree(want="Commits")
         r.check("list box 'Commits'" in tree, "lazygit's panels are there")

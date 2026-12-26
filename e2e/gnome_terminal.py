@@ -125,8 +125,7 @@ def fzf():
         r.check(any("announcement" in e and "of 5 results" in e for e in events), "fzf announces the result count")
         r.compare("fzf-filtered", t.tree(want="text='an'"))
         events = t.act(keys="Up")
-        r.check(any("announcement" in e and "damson" in e for e in events),
-                "fzf's current item is announced when it moves")
+        r.check(any("focused list item 'damson'" in e for e in events), "Up moves the focus to fzf's next item")
 
 
 def lazygit():
@@ -135,13 +134,15 @@ def lazygit():
         return r.note("LAZYGIT_LINUX not set, lazygit skipped")
     repo = tempfile.mkdtemp()
     state = tempfile.mkdtemp()
+    config = pathlib.Path(state, "lazygit.yml")
+    config.write_text("update: {method: never}\n")  # or a prompt may be in the way
     git = ["git", "-C", repo, "-c", "user.name=Test", "-c", "user.email=test@example.com"]
     subprocess.run(["git", "init", "-q", repo], check=True)
     for name, message in (("a.txt", "First commit"), ("b.txt", "Add b")):
         pathlib.Path(repo, name).write_text(name)
         subprocess.run(git + ["add", name], check=True)
         subprocess.run(git + ["commit", "-qm", message], check=True)
-    with Terminal("sh", "-c", f"cd {repo} && HOME={state} XDG_STATE_HOME={state} exec {path}") as t:
+    with Terminal("sh", "-c", f"cd {repo} && HOME={state} XDG_STATE_HOME={state} exec {path} --use-config-file {config}") as t:
         tree = t.tree(want="Commits")
         r.check("list box 'Commits'" in tree, "lazygit's panels are there")
         t.act(keys="Return")
