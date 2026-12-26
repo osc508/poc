@@ -34,7 +34,7 @@ class Nvda:
             d = s.data()
             if len(d) != n: n, last = len(d), time.monotonic()
             hit = all(any(o.encode() in d.lower() for o in w.split("|")) for w in want)
-            if time.monotonic() - t0 > least and time.monotonic() - last > (1 if hit else 2.5 if t0 - T0 > 1 else 58): break
+            if time.monotonic() - t0 > least and time.monotonic() - last > (1 if hit else 58 if t0 - T0 <= 1 else 9 if want else 2.5): break
             time.sleep(.05)
         s.at += len(d); r = []
         for m in re.finditer(r"^IO - speech\.speech\.speak \(([\d:.]+)\).*\r?\nSpeaking \[(.*)\]\r?$", d.decode("utf-8", "replace"), re.M):
@@ -83,6 +83,7 @@ try:
                 U.SetForegroundWindow(h); time.sleep(.3)
                 if U.GetForegroundWindow() != h: print("NOT IN FRONT", k, file=out); break
             for c in k[1:] if k[0] == "=" else [k]: press("space" if c == " " else c); time.sleep(.35 if k[0] == "=" else 0)
+            if (prog, k) == ("opencode", "return"): least, most = (1 if reader == "nvda" else 11), 16  # the reply takes about 6 seconds there
         rows.append({"key": k, "want": want, "said": L.said(least, most, want), "at": at}); print(rows[-1], file=out)
         if not U.IsWindow(h): break
 finally:

@@ -55,7 +55,7 @@ try:
         last = time.time(); hit = lambda: all(any(o in " ".join(said).lower() for o in w.split("|")) for w in want)
         while time.time() < began + most:
             if n := v.take(): said += n; last = time.time()
-            if time.time() - began > least and time.time() - last > (.9 if hit() else (14 if prog == "opencode" else 8) if k == "start" else 2.2): break
+            if time.time() - began > least and time.time() - last > (.9 if hit() else (14 if prog == "opencode" else 8) if k == "start" else 5 if want else 2.2): break
             time.sleep(.04)
         longest = max([len(x) for x in said if "You are currently" not in x] or [0]); time.sleep(max(0, min(6, longest / 17) - (time.time() - last)))
         said += v.take(); rows.append({"key": k, "want": want, "said": [x for x in said if x], "at": at}); print(rows[-1], flush=True)

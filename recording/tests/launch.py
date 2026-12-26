@@ -52,6 +52,11 @@ def nanocoder():
     write(top / "k/nanocoder/models.json", json.dumps({"data": {}, "fetchedAt": now, "expiresAt": now + 864e5}))
     return run(node, R / "nanocoder-osc508/dist/cli.js", NANOCODER_CONFIG_DIR=str(top / "c"), NANOCODER_DATA_DIR=str(top / "d"), NANOCODER_NO_UPDATE_CHECK="1")
 def opencode():
+    sys.path.insert(0, str(HARNESS)); from fake_model import serve
+    m = serve(answer="Why do programmers like dark mode? Because **light attracts bugs**.", delay=.08, title="A joke")
+    env["OPENCODE_CONFIG_CONTENT"] = json.dumps({"update": "disable", "model": "pretend/pretend-model", "providers": {"pretend": {
+        "name": "Pretend", "package": "aisdk:@ai-sdk/openai-compatible", "settings": {"baseURL": f"http://127.0.0.1:{m.server_port}/v1", "apiKey": "none"},
+        "models": {"pretend-model": {"name": "Pretend model", "limit": {"context": 100000, "output": 4000}}}}}})
     bun = shutil.which("bun") or str(R.parent / ".local/share/mise/installs/bun/1.4.4/bin/bun")
     if not MAC: bun = exe("", "bun/bun", "bun/bun.exe")
     src = (R if MAC else M / "src" if not WIN else R) / "opencode-osc508/packages/cli"

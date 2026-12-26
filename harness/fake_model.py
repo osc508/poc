@@ -2,9 +2,11 @@
 coding agents without a real one.
 
 It answers everything with the same short Markdown message, except that a
-prompt with "run it" in it gets a call to the tool `execute_bash`."""
+prompt with "run it" in it gets a call to the tool `execute_bash`, and a
+request for a conversation's title gets the title, if there is one."""
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ANSWER = "Hello from the **pretend** model.\n\n- one\n- two"
@@ -31,7 +33,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({
                 "id": "1", "object": "chat.completion", "created": 0, "model": "pretend-model", "usage": USAGE,
                 "choices": [{"index": 0, "finish_reason": "stop",
-                             "message": {"role": "assistant", "content": ANSWER}}]}).encode())
+                             "message": {"role": "assistant", "content": self.answer(body)}}]}).encode())
             return
         self.start("text/event-stream")
         last = body["messages"][-1]
@@ -41,10 +43,15 @@ class Handler(BaseHTTPRequestHandler):
                 "name": "execute_bash", "arguments": json.dumps({"command": "echo from-the-tool"})}}]})
             self.event({}, "tool_calls")
         else:
-            for word in ANSWER.split(" "):
+            for word in self.answer(body).split(" "):
+                time.sleep(self.server.delay)
                 self.event({"content": word + " "})
             self.event({}, "stop")
         self.wfile.write(b"data: [DONE]\n\n")
+
+    def answer(self, body):
+        last = json.dumps(body["messages"][-1]["content"])
+        return self.server.title if self.server.title and "only the title" in last else self.server.answer
 
     def event(self, delta, finish=None):
         chunk = {"id": "1", "object": "chat.completion.chunk", "created": 0, "model": "pretend-model",
@@ -55,8 +62,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.flush()
 
 
-def serve():
-    """Start it on a free port. The server's `server_port` says which."""
+def serve(answer=ANSWER, delay=0, title=None):
+    """Start it on a free port. The server's `server_port` says which. It waits
+    `delay` seconds before each word."""
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.answer, server.delay, server.title = answer, delay, title
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
