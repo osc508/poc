@@ -27,6 +27,10 @@ The recordings and results aren't in this repository.
   `RESULTS.md` from all of them, with `NOTES.md` at the end if there is one. `clips.json` can go to
   `../title-cards/join.py`.
 
+`../demos.py` puts the latest demo of every combination, with its title card, in
+one place, and films a single one again and replaces it. Run `demos.py` without
+arguments for its commands.
+
 Everything runs on a Mac with ffmpeg and Python 3.10 or later, and expects the
 osc508 repositories next to each other, as `NAME-osc508`, with the programs
 built.
