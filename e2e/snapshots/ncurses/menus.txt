@@ -1,0 +1,5 @@
+# name=ncurses
+- generic
+  - listbox @[0,0,15,1]
+    * option "File" selected pos=1/2 actions=click @[0,0,7,1]
+    - option "Select" pos=2/2 actions=click @[8,0,7,1]

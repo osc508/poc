@@ -1,0 +1,6 @@
+# name=ncurses
+- generic
+  - listbox "Numbers" multiselectable @[3,4,20,4]
+    * option "One, first" selected checked=false pos=1/3 actions=click @[3,4,13,1]
+    - option "Two, second" checked=false pos=2/3 actions=click @[3,5,13,1]
+    - option "Three" disabled pos=3/3 actions=click @[3,6,13,1]

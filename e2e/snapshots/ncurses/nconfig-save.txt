@@ -1,0 +1,5 @@
+# name=ncurses
+- generic
+  - dialog "Do you wish to save your new configuration? <ESC> to cancel…"
+    * button "save" actions=click @[31,13,12,1]
+    - button "don't save" actions=click @[44,13,12,1]

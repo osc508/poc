@@ -1,0 +1,7 @@
+# name=ncurses
+- generic
+  - group "Sample Form Page 1" @[2,1,50,10]
+    - textbox "Last Name" value="Ann" actions=click @[2,4,18,1]
+    - textbox "First Name" value="" actions=click @[22,4,12,1]
+    - textbox "Middle Name" value="" actions=click @[36,4,12,1]
+    * textbox "Comments" value="one\ntwo" multiline actions=click sel=7-7 @[2,7,46,4]
