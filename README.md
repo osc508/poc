@@ -17,6 +17,7 @@ what's here.
 | [`demo/`](demo) | `list.py`, a tiny OSC 508 program for trying terminals and multiplexers. |
 | [`e2e/`](e2e) | One script per proof of concept, with saved trees and spec problems in `e2e/snapshots/`. |
 | [`recording/`](recording) | Recorded tests with VoiceOver, Orca, NVDA, JAWS and Narrator, and the title cards for joining the clips into one video. |
+| [`notes/`](notes) | Details and known gaps of a proof of concept that don't belong in its pull request. |
 | [`transcripts/`](transcripts) | The Claude Code sessions behind each proof of concept, as redacted Markdown. |
 
 Everything is Python 3 with the standard library only, on macOS and Linux,
