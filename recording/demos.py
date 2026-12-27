@@ -21,6 +21,7 @@ import join
 REC = Path(os.environ.get("RECORDINGS", Path.home() / "osc508/recordings")).resolve()
 M, LATEST = REC / "matrix", REC / "latest"; TOOLS, RAW, LIST = M / "tools", M / "raw", M / "clips.json"
 REPOS = Path.home() / "osc508"
+NEW = {"ghostwin": "GhostWin"}  # terminals without a clip to take the name from
 READERS = {"macos": ["voiceover"], "linux": ["orca"], "windows": ["nvda", "jaws", "narrator"]}
 
 VENV = HERE / ".venv"
@@ -53,6 +54,7 @@ def commits(name):
         folder = REPOS / builds[program].split("/")[0] if program in builds else pinned if pinned.exists() else REPOS / repo
         if git(folder, "rev-parse", "--show-toplevel") == str(folder.resolve()): out["program_commit"] = git(folder, "log", "-1", "--format=%h")
         if terminal in builds: out["terminal_commit"] = git(REPOS / builds[terminal].split("/")[0], "log", "-1", "--format=%h")
+    elif terminal == "ghostwin": out["terminal_commit"] = git(REPOS / "ghostwin-osc508", "log", "-1", "--format=%h")
     elif system == "linux":
         r = subprocess.run(["limactl", "shell", "--workdir", "/tmp", "osc508", "bash", "-c", f"git -C ~/matrix/src/{repo} log -1 --format=%h"], capture_output=True, text=True)
         if r.returncode == 0: out["program_commit"] = r.stdout.strip()
@@ -64,6 +66,7 @@ def describe(name, clips):
     def same(i, *fields):
         for c in clips:
             if split(key(c))[i] == (system, reader, terminal, program)[i]: return {f: c[f] for f in fields if f in c}
+        if i == 2 and terminal in NEW: return {"terminal": NEW[terminal]}
         sys.exit(f"{name}: no clip has this one's {fields[0]} yet, so add an entry to {LIST} by hand")
     r = json.loads((M / "results" / name / "result.json").read_text()); video = M / "results" / name / "video.mp4"; judged = reader != "narrator"
     return {"file": f"trimmed/{name}.mp4", "original": f"results/{name}/video.mp4", "date": datetime.date.fromtimestamp(video.stat().st_mtime).isoformat(),
@@ -106,7 +109,7 @@ def record(name, accept):
         if system == "windows":  # Windows has its own copies of the scripts
             up = [TOOLS / f for f in ("launch.py", "steps.py", "windrive.py", "fake_model.py") if (TOOLS / f).exists()]
             subprocess.run([REPOS / "windows-vm/tools/up", *up, "henry@127.0.0.1:osc508/matrix/"], check=True)
-        subprocess.run({"macos": ["./mac.sh", f"{terminal} {program}"], "linux": ["./linux.sh", terminal, program], "windows": [sys.executable, "win.py", reader, program]}[system], cwd=TOOLS)
+        subprocess.run({"macos": ["./mac.sh", f"{terminal} {program}"], "linux": ["./linux.sh", terminal, program], "windows": [sys.executable, "win.py", reader, program, terminal]}[system], cwd=TOOLS)
         if not (take / "video.mp4").exists() or not (take / "result.json").exists(): return print(f"{name}: nothing was filmed, so the latest demo stays as it was")
         if system == "macos":  # another window may show something private
             said = subprocess.run([python, "tidy.py", take / "video.mp4"], cwd=TOOLS, capture_output=True, text=True, check=True).stdout; print(said, end="")
@@ -117,8 +120,8 @@ def record(name, accept):
         subprocess.run([python, "idle_time.py", take], cwd=TOOLS, check=True); subprocess.run([sys.executable, "trim.py", name], cwd=TOOLS, check=True)
         clips = load(); new = describe(name, clips); at = next((i for i, c in enumerate(clips) if key(c) == name), None)
         publish(new)
-        clips[at:at + 1] = [new] if at is not None else []
         if at is None: clips.append(new)
+        else: clips[at] = new
         write(LIST, json.dumps(clips, ensure_ascii=False, indent=1)); done = True
         if (M / "clips-to-watch").is_dir(): shutil.copy2(trimmed, M / "clips-to-watch" / trimmed.name)
     finally:
