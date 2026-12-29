@@ -85,27 +85,33 @@ python3 e2e/run_all.py
 ```
 
 ```
-program   result  time  spec errors  warnings
---------  ------  ----  -----------  --------
-atuin     pass    81s   0            0
-crossterm pass    3s    0            0
-demo      pass    5s    0            0
-fzf       pass    6s    0            0
-ink       pass    17s   0            0
-lazygit   pass    6s    0            1
-molerat   pass    9s    0            0
-nanocoder pass    22s   0            0
-opencode  pass    17s   0            0
-posting   pass    44s   0            0
-textual   pass    107s  0            0
-wiki_cli  pass    15s   0            0
-zellij    pass    4s    0            1
+program         result   time  spec errors  warnings
+--------------  -------  ----  -----------  --------
+atuin           pass     133s  0            0       
+crossterm       pass     3s    0            0       
+demo            pass     5s    0            0       
+dialog          pass     19s   0            0       
+fzf             pass     7s    0            0       
+ghostty_gtk     skipped  0s    0            0       
+gnome_terminal  skipped  0s    0            0       
+ink             pass     20s   0            0       
+konsole         skipped  0s    0            0       
+lazygit         pass     11s   0            0       
+molerat         pass     7s    0            0       
+nanocoder       pass     33s   0            0       
+ncurses         pass     32s   0            0       
+opencode        pass     22s   0            0       
+posting         pass     45s   0            0       
+textual         pass     99s   0            0       
+wiki_cli        pass     24s   0            4       
+zellij          pass     8s    0            2       
 ```
 
 A script compares each tree it gets with `e2e/snapshots/<name>/<step>.txt`,
 and the spec problems the harness found with `<step>.problems.txt`, so known
 problems don't fail a run but new ones do. Accept new output with
-`UPDATE_SNAPSHOTS=1`. A script whose build is missing is skipped. The zellij
+`UPDATE_SNAPSHOTS=1`. A script whose build is missing is skipped, and so
+are the ones for Linux terminals on a Mac, where this run was made. The zellij
 script runs the demo and fzf inside an isolated zellij session.
 
 `e2e/crossterm.py` runs crossterm's `event-read-sequences` example from the
@@ -195,7 +201,7 @@ Still open:
 - Text an Ink app has printed above its frame isn't in its tree. Ink sends
   `presentation: "supplement"` from then on, so that the terminal's own text
   stays readable.
-- lazygit's Confirm and Cancel buttons and zellij's tabs have no bounds.
+- zellij's tabs have no bounds.
 
 Fixed on 21 December 2026:
 
@@ -224,18 +230,23 @@ GNOME Terminal's is in `osc508/vte`, because the whole patch is in VTE.
 | Konsole | terminal | | in-band | used | numeric, text |
 | iTerm2 | terminal | | in-band | used | numeric, text |
 | Windows Terminal | terminal | | in-band | used | numeric, text |
+| GhostWin | terminal | | in-band | used | numeric, text |
 | zellij | multiplexer | | in-band, composes panes | offset and clipped | routed to panes |
 | lazygit | program | Go | in-band | sent | numeric, text |
 | fzf | program | Go | in-band | sent | numeric, text |
 | atuin | program | Rust | in-band (needs the crossterm patch), and socket | sent | numeric, text |
 | crossterm | library | | passes the terminal's messages on as `Event::Sequence` | | |
 | dialog | program | C | in-band | sent | numeric |
+| ncurses | library | C | in-band | sent, for menus and forms | numeric |
 | molerat | library | Rust | in-band (needs the crossterm patch) | sent, if the app sets them | numeric, text |
 | opencode | program | TypeScript | in-band | sent | numeric, text |
 | OpenTUI | library | | | | |
 | Ink | library | TypeScript | in-band | sent | numeric, text |
 | nanocoder | program | through Ink | in-band | sent | numeric, text |
 | wiki-cli | program | through Ink | in-band | sent | numeric, text |
+| Textual | library | Python | in-band | sent | numeric, text |
+| Posting | program | through Textual | in-band | sent | numeric, text |
+| Hex1b | library | .NET | in-band | sent | numeric |
 
 ## Transcripts
 
