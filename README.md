@@ -26,8 +26,8 @@ except the Linux terminal checks, which need PyGObject and AT-SPI.
 ## The fake terminal
 
 `harness/osc508term.py` plays the terminal side of the in-band transport. It
-answers the support query, sends capabilities and `demand` when the program
-enables, reassembles chunks, applies full and incremental updates, sends
+answers the support query, sends capabilities with a session key and `demand`
+when the program enables, checks that every message repeats the key, reassembles chunks, applies full and incremental updates, sends
 numeric and text actions, and answers the other queries programs make at
 start-up (DA1, DA2, cursor position, colours, window size). Every rule it
 can check is checked, so a run doubles as a conformance report: sequence and
@@ -47,7 +47,8 @@ python3 harness/osc508term.py --keys '<down><down>' --act 'option:beta:click' --
 ```
 
 `--isolate` runs the program with a temporary HOME and XDG folders,
-`--no-support` acts as a terminal without OSC 508, `--json` prints everything,
+`--no-support` acts as a terminal without OSC 508, `--no-key` as one from
+before session keys, `--json` prints everything,
 and `--trace` logs each message as it happens. In Python:
 
 ```python

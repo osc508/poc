@@ -3,7 +3,7 @@
 
 It runs a program in a pty and plays the terminal side of the in-band
 transport: it answers detection (DECRQM 2508 and DA1), sends capabilities
-and `demand` when the program enables, reassembles chunks, applies full and
+with a session key and `demand` when the program enables, reassembles chunks, applies full and
 incremental updates, and sends numeric and text actions. Along the way it
 checks what the program sends against the spec and records every problem it
 finds, so a run doubles as a conformance check.
@@ -24,7 +24,8 @@ or import it in a test script (see ../e2e):
         print(t.render())
 
 Only the standard library is used. The socket transport (spec section 10)
-is not implemented. Spec references are to OSC 508 draft 0.3.7.
+is not implemented. Spec references are to OSC 508 draft 0.3.7,
+and 0.3.25 for the session key.
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ import json
 import os
 import pty
 import re
+import secrets
 import select
 import shutil
 import signal
@@ -63,6 +65,8 @@ ACTIONS = {
     "scroll_into_view": 7, "scroll_up": 8, "scroll_down": 9, "show_context_menu": 10,
     "dismiss": 11, "custom": 12,
 }
+# Fields with new names since draft 0.3.22. Scripts use the old ones.
+RENAMED = {"active_descendant": "active", "selection": "sel", "secret": "protected"}
 TEXT_ACTIONS = {"set_value", "set_selection"}
 
 BOOL_FIELDS = ("selected", "expanded", "pressed", "busy", "disabled", "hidden", "required",
@@ -144,12 +148,14 @@ class Terminal:
 
     def __init__(self, argv, *, rows=30, cols=100, env=None, cwd=None, isolate=False,
                  support=True, consumer=True, version=1, chunk_kib=4, msg_kib=1024,
-                 max_nodes=10000, flags=7, cursor=(1, 1), resync=True, log=None):
+                 max_nodes=10000, flags=7, cursor=(1, 1), resync=True, log=None, keyed=True):
         self.argv = list(argv)
         self.rows, self.cols = rows, cols
         self.support = support          # answer DECRQM 2508 with 2 (False: with 0)
         self.consumer = consumer        # send demand straight after enable
         self.caps = (version, chunk_kib, msg_kib, max_nodes, flags)
+        self.keyed = keyed              # give each session a key (False: as terminals did before draft 0.3.25)
+        self.key = None                 # the session's, as programs write it
         self.cursor = cursor            # what CPR reports, 1-based (row, col)
         self.resync = resync            # send demand after a rejected incremental update
         self.log = log                  # file to trace events to, or None
@@ -606,7 +612,9 @@ class Terminal:
                 self.drained = None
                 self._event("enable", self.sessions)
                 v, chunk, msg, nodes, flags = self.caps
-                self.write(f"\x1b[?508;1;{v};{chunk};{msg};{nodes};{flags}y".encode())
+                parts = [str(1 + secrets.randbelow(65535)) for _ in range(3)] if self.keyed else []
+                self.key = ".".join(parts) or None
+                self.write(f"\x1b[?508;{';'.join(map(str, [1, v, chunk, msg, nodes, flags, *parts]))}y".encode())
                 if self.consumer:
                     self.demand()
             else:
@@ -629,6 +637,7 @@ class Terminal:
             return
         self._event("session end", why)
         self.session = False
+        self.key = None
         self.modes.update({2508: False, 2509: False, 2510: False})
         self.nodes, self.root, self.focus, self.seq = {}, None, None, None
         self.awaiting_full = self.demand_outstanding = False
@@ -678,6 +687,11 @@ class Terminal:
             return
         if not self.session:
             self._error(f"sent t={t} while no session was enabled (§6.2, §6.5)")
+            return
+        if params.get("k") != self.key:
+            # A terminal does nothing with it, as if it was only printed.
+            self._error(f"sent t={t} {'with the wrong key' if 'k' in params else 'without the key'} (§6.2)" if self.key
+                        else f"sent t={t} with a key that the terminal didn't give (§6.2)")
             return
         if t == "clear":
             self._event("clear", None)
@@ -812,6 +826,10 @@ class Terminal:
                 return self._reject(f"incremental update seq {seq} after {self.seq}; should be exactly +1 (§8.4)")
             nodes = dict(self.nodes)
         for n in nodes_in:
+            if isinstance(n, dict):  # the names since draft 0.3.22 win
+                for new, old in RENAMED.items():
+                    if new in n:
+                        n[old] = n.pop(new)
             problem = self._check_node(n)
             if problem:
                 return self._reject(problem, full)
@@ -998,6 +1016,7 @@ def main(argv=None):
     ap.add_argument("--cwd")
     ap.add_argument("--no-support", action="store_true", help="act as a terminal without OSC 508")
     ap.add_argument("--no-consumer", action="store_true", help="don't send demand on enable")
+    ap.add_argument("--no-key", action="store_true", help="act as a terminal from before draft 0.3.25, without session keys")
     ap.add_argument("--flags", type=int, default=7, help="capability flags (1 actions, 2 text actions, 4 bounds)")
     ap.add_argument("--chunk", type=int, default=4, help="chunk size in KiB")
     ap.add_argument("--cursor", default="1,1", help="row,col that cursor position reports give")
@@ -1013,7 +1032,7 @@ def main(argv=None):
         ap.error("give a command after --")
     env = dict(kv.split("=", 1) for kv in a.env)
     t = Terminal(cmd, rows=a.rows, cols=a.cols, env=env, cwd=a.cwd, isolate=a.isolate,
-                 support=not a.no_support, consumer=not a.no_consumer, flags=a.flags,
+                 support=not a.no_support, consumer=not a.no_consumer, keyed=not a.no_key, flags=a.flags,
                  chunk_kib=a.chunk, cursor=tuple(int(x) for x in a.cursor.split(",")),
                  log=sys.stderr if a.trace else None)
     status = 0

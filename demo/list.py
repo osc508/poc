@@ -38,7 +38,7 @@ saved = termios.tcgetattr(fd)
 tty.setraw(fd)
 
 state = {"sel": 0, "filter": "", "seq": 0, "enabled": False, "actions": False, "text": False,
-         "chunk": 4096, "group": 0}
+         "chunk": 4096, "group": 0, "key": ""}
 
 
 def out(b):
@@ -88,8 +88,8 @@ def focus_id():
 
 def osc(t, payload, full=False):
     b64 = base64.b64encode(json.dumps(payload, separators=(",", ":")).encode()).decode().rstrip("=")
-    f = ":f=1" if full else ""
-    room = state["chunk"] - 64
+    f = (":f=1" if full else "") + state["key"]
+    room = state["chunk"] - 80
     if len(b64) <= room:
         return f"\x1b]508;t={t}{f};{b64}\x1b\\".encode()
     state["group"] += 1
@@ -144,10 +144,14 @@ def detect():
 
 def handle(params, payload=None):
     p = [int(x) for x in params.split(";") if x]
-    log.write(f"recv {p} {payload or ''}\n")
+    # Not the key, which nobody else should learn.
+    log.write(f"recv {p[:6]} {payload or ''}\n")
     log.flush()
-    if p[0] == 1 and len(p) >= 6:  # capabilities: 1 ; v ; chunk ; msg ; nodes ; flags
+    if p[0] == 1 and len(p) >= 6:  # capabilities: 1 ; v ; chunk ; msg ; nodes ; flags ; k1 ; k2 ; k3
         state["chunk"] = p[2] * 1024
+        # Every sequence repeats the key, or the terminal takes it for printed text (§6.2).
+        key = p[6:9]
+        state["key"] = ":k=" + ".".join(map(str, key)) if len(key) == 3 and all(0 < k < 65536 for k in key) else ""
         if p[5] & 1:
             out(b"\x1b[?2509h")
         if p[5] & 2:

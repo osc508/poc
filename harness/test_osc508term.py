@@ -22,10 +22,14 @@ PRELUDE = textwrap.dedent('''
         return buf
     def b64(o): return base64.b64encode(json.dumps(o).encode()).decode().rstrip("=")
     def update(o, extra=""):
-        out("\\x1b]508;t=update" + (":f=1" if o.get("full") else "") + extra + ";" + b64(o) + "\\x1b\\\\")
+        out("\\x1b]508;t=update" + (":f=1" if o.get("full") else "") + extra + key + ";" + b64(o) + "\\x1b\\\\")
+    key = ""
     def enable():
+        global key
         out("\\x1b[?2508$p\\x1b[c"); read_until(rb"\\x1b\\[\\?[\\d;]*c")
-        out("\\x1b[?2508h"); read_until(rb"508;2y")
+        out("\\x1b[?2508h"); got = read_until(rb"508;2y")
+        m = re.search(rb"508;1;1;\\d+;\\d+;\\d+;\\d+;(\\d+);(\\d+);(\\d+)y", got)
+        key = ":k=" + b".".join(m.groups()).decode() if m else ""
     def drain():
         out("\\x1b[?2508l\\x1b[c"); read_until(rb"\\x1b\\[\\?[\\d;]*c")
     TREE = {"seq": 1, "full": True, "root": 1, "focus": 2, "name": "t", "nodes": [
@@ -57,14 +61,44 @@ class Good(unittest.TestCase):
         t = run('''
             enable()
             p = b64(TREE)
-            out(f"\\x1b]508;t=update:f=1:i=5:n=0:m=1;{p[:10]}\\x1b\\\\")
-            out(f"\\x1b]508;t=update:f=1:i=5:n=1;{p[10:]}\\x1b\\\\")
+            out(f"\\x1b]508;t=update:f=1:i=5:n=0:m=1{key};{p[:10]}\\x1b\\\\")
+            out(f"\\x1b]508;t=update:f=1:i=5:n=1{key};{p[10:]}\\x1b\\\\")
             time.sleep(0.2); drain()''')
         self.assertEqual(t.errors, {})
         self.assertEqual(t.stats["chunked"], 1)
 
 
+    def test_terminal_without_keys(self):
+        t = run("enable(); update(TREE); time.sleep(0.2); drain()", keyed=False)
+        self.assertEqual(t.errors, {})
+        self.assertEqual(t.stats["full"], 1)
+
+
 class Bad(unittest.TestCase):
+    def test_without_the_key(self):
+        t = run("enable(); key = ''; update(TREE); drain()")
+        self.assertTrue(has(t.errors, "without the key"))
+        self.assertEqual(t.stats["full"], 0)
+
+    def test_wrong_key(self):
+        t = run("enable(); update(TREE, ':k=1.2.3'); key = ':k=1.2.3'; update(TREE); drain()")
+        self.assertTrue(has(t.errors, "with the wrong key"))
+        self.assertEqual(t.stats["full"], 1)
+
+    def test_a_key_from_nowhere(self):
+        t = run("enable(); update(TREE, ':k=1.2.3'); drain()", keyed=False)
+        self.assertTrue(has(t.errors, "didn't give"))
+
+    def test_new_names(self):
+        t = Terminal([sys.executable, "-c", PRELUDE + textwrap.dedent('''
+            enable()
+            update(dict(TREE, nodes=[{"id": 1, "role": "list", "children": [2]},
+                {"id": 2, "role": "textbox", "secret": True, "active_descendant": 1, "selection": {"anchor": 0, "focus": 0}}]))
+            time.sleep(0.3); drain()''')], isolate=True)
+        t.wait_for_tree()
+        self.assertEqual([k for k in ("protected", "active", "sel") if k in t.nodes[2]], ["protected", "active", "sel"])
+        t.close()
+
     def test_update_before_enable(self):
         t = run("update(TREE)")
         self.assertTrue(has(t.errors, "while no session was enabled"))
@@ -114,8 +148,8 @@ class Bad(unittest.TestCase):
     def test_interleaved_chunks(self):
         t = run('''
             enable(); p = b64(TREE)
-            out(f"\\x1b]508;t=update:f=1:i=1:n=0:m=1;{p[:10]}\\x1b\\\\")
-            out(f"\\x1b]508;t=update:f=1:i=2:n=0;{p}\\x1b\\\\")
+            out(f"\\x1b]508;t=update:f=1:i=1:n=0:m=1{key};{p[:10]}\\x1b\\\\")
+            out(f"\\x1b]508;t=update:f=1:i=2:n=0{key};{p}\\x1b\\\\")
             drain()''')
         self.assertTrue(has(t.errors, "interleaved"))
         self.assertEqual(t.stats["full"], 1)
