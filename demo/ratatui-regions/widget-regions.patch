@@ -1,0 +1,666 @@
+From 6fca7916694d828b98a8e34876737e57870acd45 Mon Sep 17 00:00:00 2001
+From: Henry Catalini Smith <henry@catalinismith.se>
+Date: Tue, 29 Dec 2026 08:58:12 +0000
+Subject: [PATCH] feat(widgets): let widgets say what regions they contain
+
+Drawing a widget leaves only cells behind, so an app that wants to know
+which list item is under the mouse, or to describe the screen to a screen
+reader, has to work out again where everything went. The new WidgetRegions
+trait lets a widget answer that. It gives a tree of regions with their
+kind, area, index, whole text and whether they're selected. The app maps
+them to its own data by index.
+
+List, Table and Tabs implement it. List and Table now get the areas of
+their items, rows and cells from the same functions for drawing and for
+regions, so the two can't drift apart. Tabs works out its areas on its
+own, and a test compares them with what's drawn at every width up to 39.
+
+This is a prototype of the idea in discussion 2888. The existing tests
+pass unchanged.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ ratatui-core/src/widgets.rs           |   2 +
+ ratatui-core/src/widgets/regions.rs   | 100 ++++++++++++++++++
+ ratatui-widgets/src/list/rendering.rs |  84 +++++++++++----
+ ratatui-widgets/src/table.rs          | 111 ++++++++++++++++----
+ ratatui-widgets/src/table/cell.rs     |   7 ++
+ ratatui-widgets/src/tabs.rs           |  34 +++++-
+ ratatui-widgets/tests/regions.rs      | 144 ++++++++++++++++++++++++++
+ ratatui/src/widgets.rs                |   2 +-
+ 8 files changed, 440 insertions(+), 44 deletions(-)
+ create mode 100644 ratatui-core/src/widgets/regions.rs
+ create mode 100644 ratatui-widgets/tests/regions.rs
+
+diff --git a/ratatui-core/src/widgets.rs b/ratatui-core/src/widgets.rs
+index a5cfe40..53f98ab 100644
+--- a/ratatui-core/src/widgets.rs
++++ b/ratatui-core/src/widgets.rs
+@@ -2,9 +2,11 @@
+ //! The `widgets` module contains the `Widget` and `StatefulWidget` traits, which are used to
+ //! render UI elements on the screen.
+ 
++pub use self::regions::{Region, RegionKind, WidgetRegions};
+ pub use self::stateful_widget::StatefulWidget;
+ pub use self::widget::Widget;
+ 
++mod regions;
+ mod stateful_widget;
+ mod widget;
+ mod widget_string;
+diff --git a/ratatui-core/src/widgets/regions.rs b/ratatui-core/src/widgets/regions.rs
+new file mode 100644
+index 0000000..cc07b1a
+--- /dev/null
++++ b/ratatui-core/src/widgets/regions.rs
+@@ -0,0 +1,100 @@
++use alloc::string::String;
++use alloc::vec::Vec;
++
++use crate::layout::{Position, Rect};
++
++/// A widget that can say what it's made of, and where on the screen each part is.
++///
++/// Drawing a widget leaves only cells behind. An app that needs to know which list item is under
++/// the mouse, or to describe the screen to a screen reader, has to work out again where the widget
++/// put everything. A widget that implements this trait answers that instead. The app maps the
++/// regions back to its own data by [`index`](Region::index).
++///
++/// Call [`regions`](Self::regions) after rendering, with the same area and state, so that the
++/// regions match what was drawn.
++pub trait WidgetRegions {
++    /// The state that decides what's on screen, which is the widget's
++    /// [`StatefulWidget::State`](super::StatefulWidget::State) if it has one, or else `()`.
++    type State: ?Sized;
++
++    /// The widget as a region, with its parts that are on screen inside it.
++    fn regions(&self, area: Rect, state: &Self::State) -> Region;
++}
++
++/// What a [`Region`] is.
++#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
++#[non_exhaustive]
++pub enum RegionKind {
++    /// A list, whose children are [`ListItem`](Self::ListItem)s.
++    List,
++    /// An item in a list.
++    ListItem,
++    /// A row of tabs, whose children are [`Tab`](Self::Tab)s.
++    Tabs,
++    /// A tab.
++    Tab,
++    /// A table, whose children are a [`Header`](Self::Header), [`Row`](Self::Row)s and a
++    /// [`Footer`](Self::Footer).
++    Table,
++    /// A table's header, whose children are [`Cell`](Self::Cell)s.
++    Header,
++    /// A row in a table, whose children are [`Cell`](Self::Cell)s.
++    Row,
++    /// A table's footer, whose children are [`Cell`](Self::Cell)s.
++    Footer,
++    /// A cell in a row, a header or a footer.
++    Cell,
++}
++
++/// A part of a widget that's on screen. See [`WidgetRegions`].
++#[derive(Debug, Clone, Eq, PartialEq, Hash)]
++pub struct Region {
++    /// What it is.
++    pub kind: RegionKind,
++    /// The cells it covers.
++    pub area: Rect,
++    /// Which one it is among its siblings of the same kind, from 0. Those scrolled out of view
++    /// count, so for a list item it's the index of the item in the list. For a cell it's the
++    /// column that the cell starts in.
++    pub index: usize,
++    /// How many items, tabs, rows or cells it has, with those scrolled out of view.
++    pub len: usize,
++    /// Its text, whole, even if there wasn't room to draw it all. Empty for a region that has
++    /// children.
++    pub text: String,
++    /// Whether it's selected.
++    pub selected: bool,
++    /// What's inside it, top to bottom and left to right.
++    pub children: Vec<Self>,
++}
++
++impl Region {
++    /// A region with nothing in it, to fill in the rest of.
++    pub const fn new(kind: RegionKind, area: Rect) -> Self {
++        Self {
++            kind,
++            area,
++            index: 0,
++            len: 0,
++            text: String::new(),
++            selected: false,
++            children: Vec::new(),
++        }
++    }
++
++    /// The regions at a position on the screen, from the outermost to the innermost. Empty if the
++    /// position is outside this region.
++    pub fn at(&self, position: impl Into<Position>) -> Vec<&Self> {
++        let position = position.into();
++        let mut found = Vec::new();
++        let mut next = Some(self).filter(|region| region.area.contains(position));
++        while let Some(region) = next {
++            found.push(region);
++            next = region
++                .children
++                .iter()
++                .find(|child| child.area.contains(position));
++        }
++        found
++    }
++}
+diff --git a/ratatui-widgets/src/list/rendering.rs b/ratatui-widgets/src/list/rendering.rs
+index ac56bb6..57458b0 100644
+--- a/ratatui-widgets/src/list/rendering.rs
++++ b/ratatui-widgets/src/list/rendering.rs
+@@ -1,7 +1,9 @@
++use alloc::string::ToString;
++
+ use ratatui_core::buffer::Buffer;
+ use ratatui_core::layout::Rect;
+ use ratatui_core::text::{Line, ToLine};
+-use ratatui_core::widgets::{StatefulWidget, Widget};
++use ratatui_core::widgets::{Region, RegionKind, StatefulWidget, Widget, WidgetRegions};
+ 
+ use crate::block::BlockExt;
+ use crate::list::{List, ListDirection, ListItem, ListState};
+@@ -69,26 +71,11 @@ impl StatefulWidget for &List<'_> {
+         let empty_symbol = " ".repeat(highlight_symbol_width as usize);
+         let empty_symbol = empty_symbol.to_line();
+ 
+-        let mut current_height = 0;
+         let selection_spacing = self.highlight_spacing.should_add(state.selected.is_some());
+-        for (i, item) in self
+-            .items
+-            .iter()
+-            .enumerate()
+-            .skip(state.offset)
+-            .take(last_visible_index - first_visible_index)
++        for (i, item, row_area) in
++            self.item_areas(list_area, first_visible_index, last_visible_index)
+         {
+-            let (x, y) = if self.direction == ListDirection::BottomToTop {
+-                current_height += item.height() as u16;
+-                (list_area.left(), list_area.bottom() - current_height)
+-            } else {
+-                let pos = (list_area.left(), list_area.top() + current_height);
+-                current_height += item.height() as u16;
+-                pos
+-            };
+-
+-            let row_area = Rect::new(x, y, list_area.width, item.height() as u16);
+-
++            let Rect { x, y, .. } = row_area;
+             let item_style = self.style.patch(item.style);
+             buf.set_style(row_area, item_style);
+ 
+@@ -127,7 +114,64 @@ impl StatefulWidget for &List<'_> {
+     }
+ }
+ 
+-impl List<'_> {
++impl WidgetRegions for List<'_> {
++    type State = ListState;
++
++    fn regions(&self, area: Rect, state: &Self::State) -> Region {
++        let mut state = *state;
++        state.update_selection_for_render(self.items.len());
++
++        let mut list = Region {
++            len: self.items.len(),
++            ..Region::new(RegionKind::List, area)
++        };
++        let list_area = self.block.inner_if_some(area);
++        if list_area.is_empty() || self.items.is_empty() {
++            return list;
++        }
++
++        let (start, end) =
++            self.get_items_bounds(state.selected, state.offset, list_area.height as usize);
++        list.children = self
++            .item_areas(list_area, start, end)
++            .map(|(index, item, item_area)| Region {
++                index,
++                text: item.content.to_string(),
++                selected: state.selected == Some(index),
++                ..Region::new(RegionKind::ListItem, item_area.intersection(list_area))
++            })
++            .collect();
++        if self.direction == ListDirection::BottomToTop {
++            list.children.reverse();
++        }
++        list
++    }
++}
++
++impl<'a> List<'a> {
++    /// The items from `first` up to `last`, each with its index and the area it's drawn in.
++    fn item_areas(
++        &self,
++        list_area: Rect,
++        first: usize,
++        last: usize,
++    ) -> impl Iterator<Item = (usize, &ListItem<'a>, Rect)> {
++        let mut current_height = 0;
++        let items = self.items.iter().enumerate().take(last).skip(first);
++        items.map(move |(i, item)| {
++            let height = item.height() as u16;
++            let y = if self.direction == ListDirection::BottomToTop {
++                current_height += height;
++                list_area.bottom() - current_height
++            } else {
++                let y = list_area.top() + current_height;
++                current_height += height;
++                y
++            };
++            (i, item, Rect::new(list_area.x, y, list_area.width, height))
++        })
++    }
++
+     /// Given an offset, calculate which items can fit in a given area
+     fn get_items_bounds(
+         &self,
+diff --git a/ratatui-widgets/src/table.rs b/ratatui-widgets/src/table.rs
+index de5928c..edf89f0 100644
+--- a/ratatui-widgets/src/table.rs
++++ b/ratatui-widgets/src/table.rs
+@@ -9,7 +9,7 @@ use ratatui_core::buffer::Buffer;
+ use ratatui_core::layout::{Constraint, Flex, Layout, Rect};
+ use ratatui_core::style::{Style, Styled};
+ use ratatui_core::text::Text;
+-use ratatui_core::widgets::{StatefulWidget, Widget};
++use ratatui_core::widgets::{Region, RegionKind, StatefulWidget, Widget, WidgetRegions};
+ 
+ pub use self::cell::Cell;
+ pub use self::highlight_spacing::TableHighlightSpacing;
+@@ -814,6 +814,58 @@ impl StatefulWidget for &Table<'_> {
+     }
+ }
+ 
++impl WidgetRegions for Table<'_> {
++    type State = TableState;
++
++    fn regions(&self, area: Rect, state: &Self::State) -> Region {
++        let mut table = Region {
++            len: self.rows.len(),
++            ..Region::new(RegionKind::Table, area)
++        };
++        let table_area = self.block.inner_if_some(area);
++        if table_area.is_empty() {
++            return table;
++        }
++
++        let selection_width = self.selection_width(state).min(table_area.width);
++        let column_widths =
++            self.get_column_widths(table_area.width, selection_width, self.column_count());
++        let (header_area, rows_area, footer_area) = self.layout(table_area);
++        let row_region = |kind, index, row: &Row, row_area, selected| Region {
++            index,
++            len: row.cells.len(),
++            selected,
++            children: Self::cell_areas(&column_widths, &row.cells, row_area)
++                .map(|(column, cell, cell_area)| Region {
++                    index: column,
++                    text: cell.text(),
++                    selected: selected && state.selected_column == Some(column),
++                    ..Region::new(RegionKind::Cell, cell_area)
++                })
++                .collect(),
++            ..Region::new(kind, row_area)
++        };
++
++        if let Some(header) = &self.header {
++            let region = row_region(RegionKind::Header, 0, header, header_area, false);
++            table.children.push(region);
++        }
++        if !self.rows.is_empty() {
++            let (start, end) = self.visible_rows(state, rows_area);
++            let rows = self.row_areas(rows_area, start, end);
++            table.children.extend(rows.map(|(index, row, row_area)| {
++                let selected = state.selected == Some(index);
++                row_region(RegionKind::Row, index, row, row_area, selected)
++            }));
++        }
++        if let Some(footer) = &self.footer {
++            let region = row_region(RegionKind::Footer, 0, footer, footer_area, false);
++            table.children.push(region);
++        }
++        table
++    }
++}
++
+ // private methods for rendering
+ impl Table<'_> {
+     /// Splits the table area into a header, rows area and a footer
+@@ -879,18 +931,8 @@ impl Table<'_> {
+         let (start_index, end_index) = self.visible_rows(state, area);
+         state.offset = start_index;
+ 
+-        let mut y = area.y;
+-
+         let mut selected_row_area = None;
+-        for (i, row) in self
+-            .rows
+-            .iter()
+-            .enumerate()
+-            .skip(start_index)
+-            .take(end_index - start_index)
+-        {
+-            let row_top = y.saturating_add(row.top_margin);
+-            let row_area = Rect::new(area.x, row_top, area.width, row.height).intersection(area);
++        for (i, row, row_area) in self.row_areas(area, start_index, end_index) {
+             buf.set_style(row_area, row.style);
+ 
+             let is_selected = state.selected.is_some_and(|index| index == i);
+@@ -901,7 +943,6 @@ impl Table<'_> {
+             if is_selected {
+                 selected_row_area = Some(row_area);
+             }
+-            y = y.saturating_add(row.height_with_margin());
+         }
+ 
+         let selected_column_area = state.selected_column.and_then(|s| {
+@@ -936,18 +977,44 @@ impl Table<'_> {
+     /// if either of these iterators are finished.  Each `Cell` gets rendered across
+     /// [`Cell::get_column_span`] columns plus the gaps between them, if this value is > 1.
+     fn render_row_cells(buf: &mut Buffer, column_widths: &[Rect], cells: &[Cell], row_area: Rect) {
+-        let mut column_widths_iterator = column_widths.iter();
+-        for current_cell in cells {
+-            if let Some(cell_area) =
+-                Self::get_cell_area(&mut column_widths_iterator, current_cell.column_span)
+-            {
+-                let new_x = row_area.x.saturating_add(cell_area.x);
+-                let area_to_render = Rect::new(new_x, row_area.y, cell_area.width, row_area.height);
+-                current_cell.render(area_to_render.intersection(row_area), buf);
+-            }
++        for (_, cell, cell_area) in Self::cell_areas(column_widths, cells, row_area) {
++            cell.render(cell_area, buf);
+         }
+     }
+ 
++    /// The rows from `start` up to `end`, each with its index and the area it's drawn in.
++    fn row_areas(
++        &self,
++        area: Rect,
++        start: usize,
++        end: usize,
++    ) -> impl Iterator<Item = (usize, &Row<'_>, Rect)> {
++        let mut y = area.y;
++        let rows = self.rows.iter().enumerate().take(end).skip(start);
++        rows.map(move |(i, row)| {
++            let top = y.saturating_add(row.top_margin);
++            y = y.saturating_add(row.height_with_margin());
++            let row_area = Rect::new(area.x, top, area.width, row.height);
++            (i, row, row_area.intersection(area))
++        })
++    }
++
++    /// A row's cells, each with the column it starts in and the area it's drawn in.
++    fn cell_areas<'a>(
++        column_widths: &'a [Rect],
++        cells: &'a [Cell<'a>],
++        row_area: Rect,
++    ) -> impl Iterator<Item = (usize, &'a Cell<'a>, Rect)> {
++        let mut widths = column_widths.iter();
++        cells.iter().filter_map(move |cell| {
++            let column = column_widths.len() - widths.len();
++            let area = Self::get_cell_area(&mut widths, cell.column_span)?;
++            let x = row_area.x.saturating_add(area.x);
++            let cell_area = Rect::new(x, row_area.y, area.width, row_area.height);
++            Some((column, cell, cell_area.intersection(row_area)))
++        })
++    }
++
+     /// Set the row style and render the highlight symbol
+     fn set_selection_style(
+         &self,
+diff --git a/ratatui-widgets/src/table/cell.rs b/ratatui-widgets/src/table/cell.rs
+index 9d1d5dd..3ec2a1a 100644
+--- a/ratatui-widgets/src/table/cell.rs
++++ b/ratatui-widgets/src/table/cell.rs
+@@ -1,3 +1,5 @@
++use alloc::string::{String, ToString};
++
+ use ratatui_core::buffer::Buffer;
+ use ratatui_core::layout::Rect;
+ use ratatui_core::style::{Style, Styled};
+@@ -176,6 +178,11 @@ impl<'a> Cell<'a> {
+ }
+ 
+ impl Cell<'_> {
++    /// The cell's text, without its styles.
++    pub(crate) fn text(&self) -> String {
++        self.content.to_string()
++    }
++
+     pub(crate) fn render(&self, area: Rect, buf: &mut Buffer) {
+         buf.set_style(area, self.style);
+         Widget::render(&self.content, area, buf);
+diff --git a/ratatui-widgets/src/tabs.rs b/ratatui-widgets/src/tabs.rs
+index 92f2ca8..ead327d 100644
+--- a/ratatui-widgets/src/tabs.rs
++++ b/ratatui-widgets/src/tabs.rs
+@@ -1,4 +1,5 @@
+ //! The [`Tabs`] widget displays a horizontal set of tabs with a single tab selected.
++use alloc::string::ToString;
+ use alloc::vec::Vec;
+ 
+ use itertools::Itertools;
+@@ -7,7 +8,7 @@ use ratatui_core::layout::Rect;
+ use ratatui_core::style::{Style, Styled};
+ use ratatui_core::symbols;
+ use ratatui_core::text::{Line, Span};
+-use ratatui_core::widgets::Widget;
++use ratatui_core::widgets::{Region, RegionKind, Widget, WidgetRegions};
+ use unicode_width::UnicodeWidthStr;
+ 
+ use crate::block::{Block, BlockExt};
+@@ -386,6 +387,37 @@ impl Widget for &Tabs<'_> {
+     }
+ }
+ 
++impl WidgetRegions for Tabs<'_> {
++    type State = ();
++
++    fn regions(&self, area: Rect, _state: &Self::State) -> Region {
++        let inner = self.block.inner_if_some(area);
++        let mut x = inner.left();
++        let mut children = Vec::new();
++        for (index, title) in self.titles.iter().enumerate() {
++            let width = self.padding_left.width() + title.width() + self.padding_right.width();
++            let width = u16::try_from(width).unwrap_or(u16::MAX);
++            let tab_area = Rect::new(x, inner.y, width, 1).intersection(inner);
++            if tab_area.is_empty() {
++                break;
++            }
++            children.push(Region {
++                index,
++                text: title.to_string(),
++                selected: self.selected == Some(index),
++                ..Region::new(RegionKind::Tab, tab_area)
++            });
++            let divider = u16::try_from(self.divider.width()).unwrap_or(u16::MAX);
++            x = x.saturating_add(width).saturating_add(divider);
++        }
++        Region {
++            len: self.titles.len(),
++            children,
++            ..Region::new(RegionKind::Tabs, area)
++        }
++    }
++}
++
+ impl Tabs<'_> {
+     fn render_tabs(&self, tabs_area: Rect, buf: &mut Buffer) {
+         if tabs_area.is_empty() {
+diff --git a/ratatui-widgets/tests/regions.rs b/ratatui-widgets/tests/regions.rs
+new file mode 100644
+index 0000000..4a3a5c6
+--- /dev/null
++++ b/ratatui-widgets/tests/regions.rs
+@@ -0,0 +1,144 @@
++//! Regions have to be where the widgets drew things, whatever the size and the scroll position.
++
++use ratatui_core::buffer::Buffer;
++use ratatui_core::layout::{Constraint, Rect};
++use ratatui_core::widgets::{Region, RegionKind, StatefulWidget, Widget, WidgetRegions};
++use ratatui_widgets::block::Block;
++use ratatui_widgets::list::{List, ListDirection, ListItem, ListState};
++use ratatui_widgets::table::{Cell, Row, Table, TableState};
++use ratatui_widgets::tabs::Tabs;
++
++/// What's drawn in an area, without the space around it.
++fn drawn(buf: &Buffer, area: Rect) -> String {
++    let lines = area.rows().map(|row| {
++        let line: String = row.positions().map(|at| buf[at].symbol()).collect();
++        line.trim().to_string()
++    });
++    lines.collect::<Vec<_>>().join("\n")
++}
++
++/// Checks that each region without children shows its text, or as much of it as there's room for.
++fn assert_drawn(buf: &Buffer, region: &Region) {
++    for child in &region.children {
++        assert_eq!(child.area.intersection(region.area), child.area);
++        assert_drawn(buf, child);
++    }
++    if region.children.is_empty() && !region.text.is_empty() && !region.area.is_empty() {
++        for (line, text) in drawn(buf, region.area).lines().zip(region.text.lines()) {
++            assert!(text.starts_with(line), "{line:?} was drawn for {region:?}");
++            let room = text.chars().count() + 2 <= region.area.width.into();
++            assert!(!room || line == text, "{line:?} was drawn for {region:?}");
++        }
++    }
++}
++
++#[test]
++fn list_items_are_where_they_are_drawn() {
++    let items = (0..12).map(|i| ListItem::new(format!("item {i}{}", "\nmore".repeat(i % 3))));
++    let list = List::new(items).block(Block::bordered().title("List"));
++    let mut state = ListState::default();
++    for direction in [ListDirection::TopToBottom, ListDirection::BottomToTop] {
++        let list = list.clone().direction(direction).highlight_symbol("> ");
++        for (width, height) in [(0, 0), (2, 2), (6, 5), (20, 9), (20, 40)] {
++            let area = Rect::new(3, 2, width, height);
++            for selected in (0..12).chain((0..12).rev()).chain([99]) {
++                let mut buf = Buffer::empty(Rect::new(0, 0, 40, 50));
++                state.select(Some(selected));
++                StatefulWidget::render(&list, area, &mut buf, &mut state);
++                let mut regions = list.regions(area, &state);
++                assert_eq!((regions.kind, regions.len), (RegionKind::List, 12));
++                if height > 4 {
++                    let chosen: Vec<_> = regions.children.iter().filter(|r| r.selected).collect();
++                    assert_eq!(chosen.len(), 1);
++                    assert_eq!(chosen[0].index, selected.min(11));
++                    assert!(drawn(&buf, chosen[0].area).starts_with("> "));
++                }
++                // The highlight symbol isn't part of an item's text.
++                for item in &mut regions.children {
++                    item.area.x += 2;
++                    item.area.width = item.area.width.saturating_sub(2);
++                }
++                assert_drawn(&buf, &regions);
++            }
++        }
++    }
++}
++
++#[test]
++fn table_cells_are_where_they_are_drawn() {
++    let row = |i: usize| Row::new([format!("name {i}"), format!("size {i}"), format!("{i}")]);
++    let spanning = Row::new([Cell::new("both").column_span(2), Cell::new("last")]);
++    let rows = (0..9).map(row).chain([spanning]);
++    let widths = [
++        Constraint::Length(8),
++        Constraint::Fill(1),
++        Constraint::Max(5),
++    ];
++    let table = Table::new(rows, widths)
++        .header(Row::new(["Name", "Size", "Id"]).bottom_margin(1))
++        .footer(Row::new(["Total", "10"]))
++        .block(Block::bordered())
++        .highlight_symbol("> ");
++    let mut state = TableState::default();
++    for (width, height) in [(0, 0), (3, 3), (12, 7), (30, 9), (30, 20)] {
++        let area = Rect::new(3, 2, width, height);
++        for selected in (0..10).chain((0..10).rev()) {
++            let mut buf = Buffer::empty(Rect::new(0, 0, 40, 30));
++            state.select(Some(selected));
++            state.select_column(Some(1));
++            StatefulWidget::render(&table, area, &mut buf, &mut state);
++            let regions = table.regions(area, &state);
++            assert_drawn(&buf, &regions);
++            if height > 6 {
++                let row = regions.children.iter().find(|row| row.selected).unwrap();
++                assert_eq!((row.kind, row.index), (RegionKind::Row, selected));
++                let columns: Vec<_> = row.children.iter().map(|cell| cell.index).collect();
++                let expected: &[usize] = if selected == 9 { &[0, 2] } else { &[0, 1, 2] };
++                assert_eq!(columns, expected);
++            }
++        }
++    }
++}
++
++#[test]
++fn tabs_are_where_they_are_drawn() {
++    let titles = ["Files", "Packages", "Über", "About"];
++    for tabs in [
++        Tabs::new(titles),
++        Tabs::new(titles).padding("", "").divider(" "),
++    ] {
++        for width in 0..40 {
++            for selected in 0..titles.len() {
++                let area = Rect::new(3, 2, width, 1);
++                let tabs = tabs.clone().select(selected);
++                let mut buf = Buffer::empty(Rect::new(0, 0, 50, 5));
++                Widget::render(&tabs, area, &mut buf);
++                let regions = tabs.regions(area, &());
++                assert_drawn(&buf, &regions);
++                // The highlighted cells are inside the selected tab.
++                let tab = regions.children.iter().find(|tab| tab.selected);
++                for at in area.positions() {
++                    if !buf[at].modifier.is_empty() {
++                        assert!(tab.unwrap().area.contains(at));
++                    }
++                }
++            }
++        }
++    }
++}
++
++#[test]
++fn finds_what_is_at_a_position() {
++    let table = Table::new([Row::new(["a", "b"]), Row::new(["c", "d"])], [2, 2]);
++    let regions = table.regions(Rect::new(0, 0, 5, 2), &TableState::default());
++    let found = |at| {
++        let found = regions.at(at).into_iter();
++        found
++            .map(|region| (region.kind, region.index))
++            .collect::<Vec<_>>()
++    };
++    let (table, row, cell) = (RegionKind::Table, RegionKind::Row, RegionKind::Cell);
++    assert_eq!(found((3, 1)), [(table, 0), (row, 1), (cell, 1)]);
++    assert_eq!(found((2, 0)), [(table, 0), (row, 0)]); // between the columns
++    assert_eq!(found((9, 9)), []);
++}
+diff --git a/ratatui/src/widgets.rs b/ratatui/src/widgets.rs
+index 9489f0e..26d67b3 100644
+--- a/ratatui/src/widgets.rs
++++ b/ratatui/src/widgets.rs
+@@ -666,7 +666,7 @@
+ 
+ #[cfg(feature = "widget-calendar")]
+ pub use ratatui_calendar as calendar;
+-pub use ratatui_core::widgets::{StatefulWidget, Widget};
++pub use ratatui_core::widgets::{Region, RegionKind, StatefulWidget, Widget, WidgetRegions};
+ pub use ratatui_widgets::barchart::{Bar, BarChart, BarGroup};
+ pub use ratatui_widgets::block::{
+     Block, BlockExt, CellEffect, Dimmed, Padding, Shadow, TitlePosition, dimmed,
+-- 
+2.43.0
+

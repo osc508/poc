@@ -1,0 +1,13 @@
+[package]
+name = "ratatui-regions-demo"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+crossterm = { version = "0.29", features = ["unknown-sequences"] }
+osc508 = "0.3.0"
+ratatui = { path = "../../../ratatui-regions/ratatui" }
+
+[patch.crates-io]
+crossterm = { git = "https://github.com/osc508/crossterm", branch = "osc508" }
