@@ -32,7 +32,7 @@ numeric and text actions, and answers the other queries programs make at
 start-up (DA1, DA2, cursor position, colours, window size). Every rule it
 can check is checked, so a run doubles as a conformance report: sequence and
 message sizes, chunk order and ids, the `f` flag, sequence numbers, tree
-shape, roles, actions, labels, bounds, protected values and draining at exit.
+shape, roles, actions, labels, bounds, secret values and draining at exit.
 
 Have a look at any program's tree:
 
