@@ -1,0 +1,10 @@
+# name=Helix
+- group "Helix"
+  - group
+    - textbox "notes.txt" value="a project\n" description="lines 1 to 2 of 2" multiline actions=set_selection,set_value sel=0-0 @[7,0,93,28]
+    - status "Normal mode" live=polite
+    - status "Loaded 1 file." live=polite
+  - alertdialog "Trust this workspace?" description="Trusted workspaces may load local Helix config files (`.hel…"
+    - listbox "Choices"
+      * option "Trust" selected pos=1/2 actions=click,focus @[8,18,84,1]
+      - option "Never" pos=2/2 actions=click,focus @[8,19,84,1]

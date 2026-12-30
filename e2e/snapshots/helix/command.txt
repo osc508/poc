@@ -1,0 +1,9 @@
+# name=Helix
+- group "Helix"
+  - group
+    - textbox "other.txt" value="another file\n" description="lines 1 to 2 of 2" multiline actions=set_selection,set_value sel=0-0 @[7,0,93,28]
+    - status "Normal mode" live=polite
+  - group
+    * combobox "Command" value="them" expanded actions=set_value,set_selection sel=4-4 @[1,29,97,1]
+    - listbox "Completions"
+      - option "theme" pos=1/1 actions=click,focus @[0,28,32,1]

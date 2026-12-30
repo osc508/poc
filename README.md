@@ -94,6 +94,7 @@ dialog          pass     19s   0            0
 fzf             pass     7s    0            0       
 ghostty_gtk     skipped  0s    0            0       
 gnome_terminal  skipped  0s    0            0       
+helix           pass     58s   0            0       
 ink             pass     20s   0            0       
 konsole         skipped  0s    0            0       
 lazygit         pass     11s   0            0       
@@ -144,6 +145,11 @@ checklist, with keys and with every kind of action it offers.
 `e2e/dialog.py` drives every widget of dialog, from its menus and checklists to
 its calendar and progress bars, as a shell script would, and checks the answers
 that the script gets.
+
+`e2e/helix.py` drives the Helix text editor with keys and actions, through its
+file picker, its command line and the question whether to trust a folder. It
+also edits files with very long lines and with Windows line endings, and
+checks that nothing else in them changes.
 
 Box, Ghostty and kitty are terminals, so they're tried the other way round:
 run `demo/list.py` (or any of the programs) inside them with VoiceOver on.
@@ -247,6 +253,8 @@ GNOME Terminal's is in `osc508/vte`, because the whole patch is in VTE.
 | Textual | library | Python | in-band | sent | numeric, text |
 | Posting | program | through Textual | in-band | sent | numeric, text |
 | Hex1b | library | .NET | in-band | sent | numeric |
+| TamboUI | library | Java | in-band | sent, except for table cells | numeric, text |
+| Helix | program | Rust | in-band (needs the Termina patch), but not on Windows | sent | numeric, text |
 
 ## Transcripts
 

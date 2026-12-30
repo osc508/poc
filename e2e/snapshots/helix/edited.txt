@@ -1,0 +1,5 @@
+# name=Helix
+- group "Helix"
+  - group
+    * textbox "poem.txt" value="line 1 alphabet alligator\nline two alligator\nline 3  alliga…" description="lines 1 to 28 of 201, modified" multiline actions=set_selection,set_value sel=0-0 @[7,0,93,28]
+    - status "Normal mode" live=polite
