@@ -15,3 +15,7 @@ Notes on the proof of concept in the `osc508` branch of [osc508/helix](https://g
 - Only 16 KiB of text fits in an element. If the visible lines are longer, the ones furthest from the cursor are left out. A single line that's longer is sent in parts of 4096 characters, and only the part with the cursor in it.
 - Two items with the same text in a picker both get read, but only the first can be chosen with an action.
 - Suspending Helix sometimes takes a second longer, because its input reader can get the terminal's last answer first.
+- What a screen reader says when the cursor moves to another line can depend on the key. Only these have been tried, all in normal mode:
+  - Orca in GNOME Terminal reads the new line after `Down`. After `j`, it only says "j".
+  - VoiceOver in Ghostty reads the new line after `Down`. A plain `j` or `k` hasn't been tried with it. After jumps with a count, such as `28j`, an earlier version of the proof of concept in an earlier Ghostty only got a word of the new line, or nothing. An experimental Ghostty that isn't published read the whole line each time.
+  - NVDA, JAWS and Narrator haven't been tried with Helix yet.
