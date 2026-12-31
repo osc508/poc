@@ -1,0 +1,13 @@
+[editor]
+# What Helix saves has to be exactly the edit.
+auto-format = false
+insert-final-newline = false
+trim-final-newlines = false
+trim-trailing-whitespace = false
+editor-config = false
+cursorline = true
+
+[editor.soft-wrap]
+enable = true
+[editor.lsp]
+enable = false

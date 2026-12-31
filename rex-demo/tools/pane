@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Reads and uses the programs in the panes beside you.
+
+  pane NAME show            what's on screen, one element a line, starting with its id
+  pane NAME act ID          click an element
+  pane NAME act ID set_value TEXT    replace a field's text (line breaks are fine)
+  pane NAME key KEY...      press keys: a letter, enter, tab, esc, space, up, down, ctrl+c, ...
+  pane NAME type TEXT       type text
+All but show print what changed.
+"""
+# The smaller command that the agent uses. It opens a pane when it's first needed, and commands that run at once take turns.
+import fcntl, importlib.machinery, importlib.util, os, socket, subprocess, sys, time
+sys.dont_write_bytecode = True
+_l = importlib.machinery.SourceFileLoader('pane', os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', 'pane'))
+tool = importlib.util.module_from_spec(importlib.util.spec_from_loader('pane', _l)); _l.exec_module(tool)
+
+def ask(name, **a):
+    c = socket.socket(socket.AF_UNIX)
+    try: c.connect(tool.path(name)); c.close()
+    except OSError:
+        o = os.environ.get('PANE_OPEN')  # a program that opens the pane
+        if not o or subprocess.run([o, name], stdout=subprocess.DEVNULL).returncode: sys.exit('pane: %s is not running' % name)
+    return tool.ask(name, dict({'text_only': True, 'settle': .25}, **a))
+def turn():
+    """Commands that run at the same moment take turns: the shell that came first goes on until it ends."""
+    me, parent = os.getpid(), os.getppid()
+    shell = subprocess.run(['ps', '-o', 'comm=', '-p', str(parent)], capture_output=True, text=True).stdout.strip().split('/')[-1].lstrip('-') in ('zsh', 'bash', 'sh', 'dash')
+    f = open(tool.folder() + '/turn', 'a+'); end = time.time() + 30
+    while time.time() < end:
+        fcntl.flock(f, fcntl.LOCK_EX); f.seek(0); owner = int(f.read() or 0)
+        try: free = owner in (0, me, parent) or os.kill(owner, 0)
+        except OSError: free = True
+        if free: f.truncate(0); f.write(str(owner if owner == parent else parent if shell else me)); f.flush(); return
+        fcntl.flock(f, fcntl.LOCK_UN); time.sleep(.05)
+    sys.exit('pane: another command is still using the panes. Nothing was done.')
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if len(a) < 2 or a[1] != 'show' and len(a) < 3 or a[1] == 'act' and (not a[2].isdigit() or a[3:] == ['set_value']): sys.exit(__doc__)
+    try: keys = [tool.key(k) for k in a[2:]] if a[1] == 'key' else []
+    except ValueError as e: sys.exit('pane: %s' % e)
+    turn()
+    if a[1] == 'show': print(ask(a[0], do='show'))
+    elif a[1] == 'type': print(ask(a[0], do='send', text=' '.join(a[2:])))
+    elif a[1] == 'key':
+        for k in keys: t = ask(a[0], do='send', text=k, settle=.7 if k == '\r' else .25)
+        print(t)
+    elif a[1] == 'act': print(ask(a[0], do='act', id=int(a[2]), action=a[3] if len(a) > 3 else 'click', **({'arg': a[4]} if len(a) > 4 else {})))
+    else: sys.exit(__doc__)

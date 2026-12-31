@@ -1,0 +1,7 @@
+disableStartupPopups: true
+update: {method: never}
+refresher: {refreshInterval: 1}
+gui: {showRandomTip: false, showCommandLog: false}
+git:
+  # Keeps a commit message's lines as the agent wrote them.
+  commit: {autoWrapCommitMessage: false}

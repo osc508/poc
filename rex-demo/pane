@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""Runs a terminal program in this pane, unchanged to look at, and lets commands read and use its OSC 508 tree.
+
+  pane run NAME -- COMMAND...      run a program here, under a name
+  pane ls                          the names that are running
+  pane NAME show                   print the tree
+  pane NAME key KEY... | type TEXT
+  pane NAME act ID [ACTION]        click, focus, expand, ...
+  pane NAME act ID set_value TEXT
+  pane NAME act ID set_selection ANCHOR [FOCUS]
+
+An experiment, from the `ui` script in github.com/osc508/skills. It plays the OSC 508 terminal towards the program. Everything
+else goes to the real terminal and back untouched.
+"""
+import base64, fcntl, json, os, pty, re, secrets, select, signal, socket, stat, struct, sys, termios, time, tty
+KEYS = {'enter': '\r', 'return': '\r', 'tab': '\t', 'btab': '\x1b[Z', 'shift-tab': '\x1b[Z', 's-tab': '\x1b[Z', 'esc': '\x1b', 'escape': '\x1b',
+        'space': ' ', 'bspace': '\x7f', 'backspace': '\x7f', 'up': '\x1b[A', 'down': '\x1b[B', 'right': '\x1b[C', 'left': '\x1b[D',
+        'home': '\x1b[H', 'end': '\x1b[F', 'pageup': '\x1b[5~', 'pagedown': '\x1b[6~', 'delete': '\x1b[3~',
+        'f1': '\x1bOP', 'f2': '\x1bOQ', 'f3': '\x1bOR', 'f4': '\x1bOS'}
+CODES = dict(click=1, focus=2, expand=3, collapse=4, increment=5, decrement=6, scroll_into_view=7, scroll_up=8, scroll_down=9,
+             show_context_menu=10, dismiss=11)
+DIR = '/tmp/osc508-pane-%d' % os.getuid()
+MAX = 4 << 20  # the longest message kept
+LONG = 1 << 16  # the longest sequence kept. Programs are asked for 4096 bytes at most.
+# What the filter takes out of the output. Everything else goes to the terminal as it is.
+# That includes a message that another sequence cuts off, because the session key is in it.
+OURS = re.compile(rb'\x1b\[\?(2508|2509|2510)(\$p|h|l)|\x1b\]508;([^\x07\x1b]*)(\x07|\x1b\\|(?=\x1b[^\\]))')
+# The start of one of those at the end of what has been read.
+PART = re.compile(rb'\x1b(?:\[(?:\?(?:2(?:5(?:0(?:[89]\$?)?|1(?:0\$?)?)?)?)?)?|\](?:5(?:0(?:8(?:;[^\x07\x1b]*\x1b?)?)?)?)?)?\Z')
+# Input that isn't typing: replies of the terminal, focus and mouse reports.
+REPLY = re.compile(rb'\x1b\[(?:[?>][0-9;$]*[a-zA-Z]|<[0-9;]*[Mm]|[IO]|[0-9;]*R)|\x1b[\]P][^\x07\x1b]*(?:\x07|\x1b\\)')
+
+def key(k):
+    if len(k) == 1: return k
+    n = re.sub(r'(?<=\w)\+(?=.)', '-', k.lower())
+    if n in KEYS: return KEYS[n]
+    m = re.fullmatch(r'(?:c|ctrl|control)-(.)', n)
+    if m: return chr(ord(m[1]) & 31)
+    if re.fullmatch(r'(?:m|alt)-(.)', n): return '\x1b' + k[-1]
+    raise ValueError('unknown key ' + k)
+
+def folder():
+    """The folder for the sockets, which only the current user can use."""
+    try: os.mkdir(DIR, 0o700)
+    except FileExistsError: pass
+    i = os.lstat(DIR)
+    if not stat.S_ISDIR(i.st_mode) or i.st_uid != os.getuid() or i.st_mode & 0o077: sys.exit('pane: %s is not private to you' % DIR)
+    return DIR
+
+def path(name):
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,40}', name): sys.exit('pane: a name is letters, digits, - and _')
+    return '%s/%s.sock' % (folder(), name)
+
+class Pane:
+    """The OSC 508 terminal towards one program."""
+    def __init__(s, write):
+        s.write, s.buf, s.key, s.modes = write, b'', None, set()
+        s.skip = False  # in a message that's too long to keep
+        s.nodes, s.root, s.focus, s.seq, s.chunks, s.next, s.shown = {}, None, None, None, b'', 0, {}
+        s.hold = 0.  # until when the keyboard waits
+        s.rev, s.typed, s.changed = 0, 0., 0.  # updates so far, when someone last typed, when the tree last changed
+    def filter(s, d):
+        """Takes the program's OSC 508 messages out of its output and returns the rest."""
+        s.buf += d; out, end = [], 0
+        if s.skip:
+            stop = re.search(rb'\x07|\x1b\\|(?=\x1b[^\\])', s.buf)
+            if not stop: s.buf = b'\x1b' if s.buf.endswith(b'\x1b') else b''; return b''
+            s.buf, s.skip = s.buf[stop.end():], False
+        for m in OURS.finditer(s.buf):
+            out.append(s.buf[end:m.start()]); end = m.end()
+            if m[1]: s.mode(int(m[1]), m[2])
+            elif m[4]: s.osc(m[3])
+        rest = PART.search(s.buf, end)
+        stop = rest.start() if rest else len(s.buf)
+        out.append(s.buf[end:stop]); s.buf = s.buf[stop:]
+        if len(s.buf) > LONG: s.skip, s.buf = True, b'\x1b' if s.buf.endswith(b'\x1b') else b''
+        return b''.join(out)
+    def flush(s):
+        """What's left when the program has ended. The start of a message is left out, because of the key."""
+        d = b'' if s.skip or s.buf.startswith(b'\x1b]508') else s.buf
+        s.buf = b''; return d
+    def mode(s, n, f):
+        if f == b'$p': s.write(b'\x1b[?%d;%d$y' % (n, 1 if n in s.modes else 2))
+        elif n != 2508: s.modes.add(n) if f == b'h' else s.modes.discard(n)
+        else:
+            s.clear(); s.modes, s.key = set(), None; s.bump()
+            if f == b'h':
+                # A new key for each session (section 6.2 of the spec). Only a program that reads this reply can know it, so it
+                # tells the program from text that is only printed, such as a file. Never print or log it.
+                k = tuple(secrets.randbelow(65535) + 1 for _ in range(3))
+                s.modes, s.key = {2508}, '%d.%d.%d' % k
+                s.write(b'\x1b[?508;1;1;1024;4096;10000;3;%d;%d;%dy' % k); s.demand(0)
+    def demand(s, why): s.write(b'\x1b[?508;2;1y' if why else b'\x1b[?508;2y')
+    def clear(s): s.nodes, s.root, s.focus, s.seq, s.chunks, s.next = {}, None, None, None, b'', 0
+    def bump(s): s.rev += 1; s.changed = time.monotonic()
+    def osc(s, b):
+        head, _, body = b.partition(b';')
+        kv = dict(x.split('=', 1) for x in head.decode('latin-1').split(':') if '=' in x)
+        # Without the key it's printed text, not the program. The text can have any bytes in it, so compare bytes.
+        if s.key is None or not secrets.compare_digest(kv.get('k', '').encode(), s.key.encode()): return
+        try: s.message(kv, body)
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):  # a broken message
+            s.clear(); s.bump()
+    def message(s, kv, body):
+        if kv.get('t') == 'clear': s.clear(); s.bump()
+        if kv.get('t') != 'update': return
+        n = int(kv.get('n', '0'))
+        if n == 0: s.chunks = b''
+        elif n != s.next: s.next = -1; return
+        s.chunks += body; s.next = n + 1
+        if len(s.chunks) > MAX: s.chunks, s.next = b'', -1; return
+        if kv.get('m') == '1': return
+        u = json.loads(base64.b64decode(s.chunks + b'=' * (-len(s.chunks) % 4)))
+        if u.get('full'): s.nodes, s.root = {}, u['root']
+        elif s.root is None or u.get('seq') != (s.seq or 0) + 1:
+            s.demand(1); return
+        s.seq = u.get('seq')
+        for e in u.get('nodes', []): s.nodes[e['id']] = e
+        for i in u.get('removed', []): s.nodes.pop(i, None)
+        seen, todo = {}, [s.root]  # elements that can't be reached any more are gone (section 8.3)
+        while todo:
+            i = todo.pop()
+            if i in s.nodes and i not in seen: seen[i] = s.nodes[i]; todo += s.nodes[i].get('children', [])
+        s.nodes = seen; s.focus = u.get('focus', s.focus); s.bump()
+    def act(s, i, do, arg=None):
+        """Returns why it can't be done, or None."""
+        e = s.nodes.get(i)
+        if not e: return 'no element %d' % i
+        if do in ('set_value', 'set_selection'):
+            if 2510 not in s.modes: return 'the program takes no text actions'
+            if do not in e.get('actions', []): return 'element %d does not offer %s' % (i, do)
+            if do == 'set_value':
+                arg = {'value': ''.join(c for c in arg if c in '\n\t' or not (ord(c) < 32 or 127 <= ord(c) < 160))}
+            s.write(b'\x1b]508;t=action:node=%d:do=%s;%s\x1b\\' % (i, do.encode(), base64.b64encode(json.dumps(arg).encode())))
+        else:
+            code = '12;%d' % int(do) if do.isdigit() else CODES.get(do)
+            if code is None: return 'unknown action ' + do
+            s.write(b'\x1b[?508;4;%d;%d;%sy' % (i >> 16, i & 65535, str(code).encode()))
+    def line(s, n):
+        o = [str(n['id']), n.get('role', 'generic')]
+        if n.get('label'): o.append(json.dumps(n['label'], ensure_ascii=False))
+        for k in ('value', 'description', 'placeholder'):
+            if n.get(k): o.append(k + '=' + json.dumps(n[k], ensure_ascii=False))
+        c = n.get('selection')
+        if c: o.append('caret=%d' % c['focus'] if c['anchor'] == c['focus'] else 'selection=%d..%d' % (c['anchor'], c['focus']))
+        for k in ('selected', 'expanded', 'checked', 'disabled'):
+            if n.get(k) is not None and (n[k] or k != 'selected'): o.append(k if n[k] is True else '%s=%s' % (k, json.dumps(n[k])))
+        if n.get('pos') and n.get('size'): o.append('%d/%d' % (n['pos'], n['size']))
+        a = [x for x in n.get('actions', []) if x not in ('focus', 'scroll_up', 'scroll_down')]
+        a += ['%d:%s' % (c['id'], c['label']) for c in n.get('custom_actions', [])]
+        if a: o.append('{' + ', '.join(a) + '}')
+        if n['id'] == s.focus: o.append('<focus>')
+        return ' '.join(o)
+    def lines(s):
+        out, stack = {}, [(s.root, 0)]
+        while stack:
+            i, d = stack.pop(); n = s.nodes.get(i)
+            if not n or n.get('hidden') or i in out: continue
+            out[i] = '  ' * d + s.line(n)
+            stack += [(c, d + 1) for c in reversed(n.get('children', []))]
+        return out
+    def show(s, full):
+        if s.root is None: return 'no tree'
+        now = s.lines(); old, s.shown = s.shown, now
+        if full: return '\n'.join(now.values())
+        bare = lambda l: re.sub(r' \{[^{}]*\}', '', l).strip()
+        return '\n'.join(l.strip() for i, l in now.items() if bare(old.get(i, '')) != bare(l)) or 'no change'
+
+def put(fd, d):
+    while d:
+        try: d = d[os.write(fd, d):]
+        except BlockingIOError: select.select([], [fd], [], 1)
+
+def run(name, cmd):
+    sock = path(name)
+    if not sys.stdin.isatty() or not sys.stdout.isatty(): sys.exit('pane: run needs a terminal')
+    if os.path.exists(sock):
+        try: socket.socket(socket.AF_UNIX).connect(sock); sys.exit('pane: %s is running already' % name)
+        except OSError: os.unlink(sock)
+    size = lambda: fcntl.ioctl(0, termios.TIOCGWINSZ, b'\0' * 8)
+    first = size()
+    pid, fd = pty.fork()
+    if pid == 0:
+        fcntl.ioctl(0, termios.TIOCSWINSZ, first)
+        try: os.execvp(cmd[0], cmd)
+        except OSError as e: print('pane: %s: %s' % (cmd[0], e.strerror)); os._exit(127)
+    old = os.umask(0o177); srv = socket.socket(socket.AF_UNIX); srv.bind(sock); os.umask(old); srv.listen(8)
+    wake_r, wake_w = os.pipe(); os.set_blocking(wake_w, False); signal.set_wakeup_fd(wake_w)
+    signal.signal(signal.SIGWINCH, lambda *_: None)
+    quit = []
+    for g in (signal.SIGHUP, signal.SIGTERM): signal.signal(g, lambda *_: (quit.append(1), os.kill(pid, signal.SIGHUP)))
+    p = Pane(lambda d: put(fd, d)); saved = termios.tcgetattr(0); clients, waits = {}, []
+    now = time.monotonic; start = now(); typing = b''
+    def read():
+        """Reads what the program has written. False when it's gone."""
+        try: d = os.read(fd, 65536)
+        except OSError: d = b''
+        if d: put(1, p.filter(d))
+        return bool(d)
+    def reply(c, r):
+        try: c.setblocking(True); c.settimeout(2); c.sendall(json.dumps(r).encode() + b'\n'); c.setblocking(False)
+        except OSError: drop(c)
+    def drop(c): clients.pop(c, None); c.close()
+    def state(**more):
+        return dict(more, rev=p.rev, root=p.root, focus=p.focus, cwd=os.getcwd(), idle=round(now() - p.typed, 3), nodes=list(p.nodes.values()))
+    def request(c, a):
+        """`rev` is the tree the request is for, and it's refused if that's not the current one. With `quiet`, it's refused if
+        someone typed that recently. Together, an action never lands on text its sender hasn't seen."""
+        while select.select([fd], [], [], 0)[0] and read(): pass
+        why, was, do = None, p.rev, a['do']
+        if now() - p.typed < a.get('quiet', 0): why = 'typing'
+        elif 'rev' in a and a['rev'] != p.rev: why = 'changed'
+        elif do == 'act': why = p.act(a['id'], a['action'], a.get('arg'))
+        elif do == 'send': put(fd, a['text'].encode())
+        elif do not in ('tree', 'show'): why = 'unknown request'
+        if why: return reply(c, state(error=why))
+        if 'hold' in a: p.hold = now() + min(a['hold'], 2)  # typing waits, so it can't land in a command line that's only open for a moment
+        waits.append((c, a, was, now()))
+    def settle():
+        for w in list(waits):
+            c, a, was, t = w; n = now(); past = n - t > a.get('timeout', 5)
+            if 'settle' in a: done = n - max(t, p.changed) > a['settle'] and p.root is not None
+            else: done = p.rev != (a.get('since', was)) or a['do'] == 'tree' and 'since' not in a
+            if done or past:
+                waits.remove(w)
+                reply(c, {'text': p.show(a['do'] == 'show')} if a.get('text_only') else state(timeout=past and not done))
+    try:
+        tty.setraw(0)
+        while True:
+            r = select.select([*([0] if now() >= p.hold else []), fd, srv, wake_r, *clients], [], [], .02 if waits or now() < p.hold else None)[0]
+            if wake_r in r: os.read(wake_r, 64); fcntl.ioctl(fd, termios.TIOCSWINSZ, size())  # which signals the program
+            if quit:
+                while select.select([fd], [], [], .5)[0] and read(): pass  # what the program writes to put the screen back
+                break
+            if 0 in r:
+                d = os.read(0, 65536)
+                if not d: break
+                if REPLY.sub(b'', d): p.typed = now()
+                put(fd, d)
+            if fd in r:
+                if not read(): break
+            if srv in r: c, _ = srv.accept(); c.setblocking(False); clients[c] = b''
+            for c in [c for c in r if c in clients]:
+                try: d = c.recv(65536)
+                except OSError: d = b''
+                if not d: waits[:] = [w for w in waits if w[0] is not c]; drop(c); continue
+                *done, clients[c] = (clients[c] + d).split(b'\n')
+                for l in done:
+                    try: request(c, json.loads(l))
+                    except Exception as e: reply(c, {'error': '%s: %s' % (type(e).__name__, e)})
+            settle()
+    finally:
+        put(1, p.flush())
+        termios.tcsetattr(0, termios.TCSAFLUSH, saved); os.unlink(sock); srv.close()
+        for c in list(clients): c.close()
+    for _ in range(50):
+        done, st = os.waitpid(pid, os.WNOHANG)
+        if done: return os.waitstatus_to_exitcode(st)
+        time.sleep(.02)
+    return 0
+
+def ask(name, a):
+    c = socket.socket(socket.AF_UNIX)
+    try: c.connect(path(name))
+    except OSError: sys.exit('pane: no pane named %s is running' % name)
+    c.sendall(json.dumps(a).encode() + b'\n'); r = json.loads(c.makefile().readline())
+    if r.get('error'): sys.exit('pane: ' + r['error'])
+    return r['text']
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a[:1] == ['run'] and len(a) > 3 and a[2] == '--': sys.exit(abs(run(a[1], a[3:])))
+    if a == ['ls']: print('\n'.join(sorted(f[:-5] for f in os.listdir(folder()) if f.endswith('.sock')))); sys.exit()
+    if len(a) < 2: sys.exit(__doc__)
+    name, do, a = a[0], a[1], a[2:]; base = {'text_only': True, 'settle': .25}
+    if do == 'show': print(ask(name, dict(base, do='show')))
+    elif do == 'type': print(ask(name, dict(base, do='send', text=' '.join(a))))
+    elif do == 'key':
+        for i, k in enumerate(a): t = ask(name, dict(base, do='send', text=key(k), settle=.25 if i == len(a) - 1 else .06))
+        print(t)
+    elif do == 'act' and a:
+        what, arg = a[1] if len(a) > 1 else 'click', None
+        if what == 'set_value': arg = a[2]
+        if what == 'set_selection': arg = {'anchor': int(a[2]), 'focus': int(a[3] if len(a) > 3 else a[2])}
+        print(ask(name, dict(base, do='act', id=int(a[0]), action=what, arg=arg)))
+    else: sys.exit(__doc__)

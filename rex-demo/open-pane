@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Opens a pane when it's first needed, and returns when its program is ready: open-pane helix FILE | lazygit
+Helix goes to the right of OpenCode, and lazygit below Helix. The focus stays on OpenCode."""
+import os, sys, time
+from rex import HERE, block, panes, rex, running
+a = sys.argv[1:]
+if not a or a[0] not in ('helix', 'lazygit') or len(a) > 2 or a[0] == 'helix' and len(a) < 2: sys.exit(__doc__)
+try: name, project = os.environ['DEMO_SESSION'], os.environ['DEMO_PROJECT']
+except KeyError: sys.exit('This only works in a session that `start` made.')
+ready = lambda: ('textbox' if a[0] == 'helix' else 'Files') in running(a[0])
+if ready(): sys.exit()
+open_ = panes(name); keep = [k + '=' + os.environ[k] for k in ('PATH', 'HELIX_RUNTIME') if os.environ.get(k)]
+if a[0] == 'helix':
+    beside, side, run = open_['opencode'], 'right', [os.environ['HX'], '-c', HERE + '/config/helix.toml', a[1]]
+else:
+    beside, side = (open_['helix'], 'below') if 'helix' in open_ and running('helix') else (open_['opencode'], 'right')
+    keep.append('LG_CONFIG_FILE=%s/config/lazygit.yml' % HERE); run = [os.environ['LAZYGIT']]
+new = block(rex('split', '-s', name, '-b', beside, '--split=' + side, '--focus=false', '-c', project, '--shell=none', '--label', a[0], '--json', '--',
+                '/usr/bin/env', *keep, HERE + '/pane', 'run', a[0], '--', *run))
+panes(name, **{a[0]: new}); end = time.time() + 10
+while time.time() < end:
+    if ready(): sys.exit()
+    time.sleep(.05)
+sys.exit("%s didn't get ready. Is it a version with OSC 508?" % a[0])

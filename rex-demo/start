@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Opens OpenCode in a new Rex session of its own. Helix and lazygit open beside it when the agent first needs them.
+
+  start PROJECT [NAME]     PROJECT is the folder to work in. The session is called rex-demo unless you give it a name.
+  start --stop [NAME]      ends the session, with everything in it
+"""
+import json, os, sys
+from rex import HERE, block, need, panes, rex, running
+a = sys.argv[1:]
+if not a or len(a) > 2 or a[0].startswith('-') and a[0] != '--stop': sys.exit(__doc__)
+name = a[1] if len(a) > 1 else 'rex-demo'; panes(name); state = '%s/.run/%s.json' % (HERE, name)
+if a[0] == '--stop':
+    if not os.path.exists(state): sys.exit("There's no session called %s that this started." % name)
+    rex('kill', name, check=False)
+    for f in (state, state[:-5] + '.opencode.json'):
+        if os.path.exists(f): os.unlink(f)
+    sys.exit()
+project = os.path.realpath(a[0])
+if not os.path.isdir(project): sys.exit('%s is not a folder.' % project)
+if any(s['label'] == name for s in json.loads(rex('session', 'ls', '--json'))['sessions']): sys.exit("There's a Rex session called %s already. End it, or give another name." % name)
+for p in ('helix', 'lazygit'):
+    if running(p): sys.exit('A pane called %s is running already. Only one demo can run at a time.' % p)
+if os.path.exists(state): os.unlink(state)
+env = {'DEMO_SESSION': name, 'DEMO_PROJECT': project, 'PANE_OPEN': HERE + '/open-pane', 'PATH': HERE + '/tools:' + os.environ['PATH'],
+       'HX': need('HX', 'hx'), 'LAZYGIT': need('LAZYGIT', 'lazygit'), 'OPENCODE_CONFIG': '%s/.run/%s.opencode.json' % (HERE, name)}
+if os.environ.get('HELIX_RUNTIME'): env['HELIX_RUNTIME'] = os.path.abspath(os.environ['HELIX_RUNTIME'])
+opencode = need('OPENCODE', 'opencode')
+config = json.load(open(HERE + '/config/opencode.json'))
+config['plugins'][0]['package'] = HERE + '/plugin'; config['plugins'][0]['options']['open'] = HERE + '/open-pane'; config['instructions'] = [HERE + '/AGENTS.md']
+json.dump(config, open(env['OPENCODE_CONFIG'], 'w'), indent=2)
+panes(name, opencode=block(rex('new', name, '-c', project, '--json', '--', '/usr/bin/env', *('%s=%s' % v for v in env.items()), opencode, '--standalone', project)))
+print('OpenCode is running in the Rex session %s. Open Rex and pick it in the sidebar.' % name)

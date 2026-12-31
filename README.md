@@ -15,6 +15,7 @@ what's here.
 | --- | --- |
 | [`harness/`](harness) | `osc508term.py`, a fake terminal that runs a program in a pty and checks what it sends against the spec. `atspi_tree.py` and `linux-session.sh`, which read what a Linux terminal shows screen readers. `orca-speech.sh`, which logs what Orca says about it. |
 | [`demo/`](demo) | `list.py`, a tiny OSC 508 program for trying terminals and multiplexers. |
+| [`rex-demo/`](rex-demo) | An experiment in Rex: OpenCode makes its edits in Helix and its commits in lazygit, both driven using OSC 508. It needs more than Python, which its README lists. |
 | [`e2e/`](e2e) | One script per proof of concept, with saved trees and spec problems in `e2e/snapshots/`. |
 | [`recording/`](recording) | Recorded tests with VoiceOver, Orca, NVDA, JAWS and Narrator, and the title cards for joining the clips into one video. |
 | [`notes/`](notes) | Details and known gaps of a proof of concept that don't belong in its pull request. |
