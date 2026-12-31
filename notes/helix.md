@@ -16,7 +16,8 @@ Notes on the proof of concept in the `osc508` branch of [osc508/helix](https://g
 - Two items with the same text in a picker both get read, but only the first can be chosen with an action.
 - Suspending Helix sometimes takes a second longer, because its input reader can get the terminal's last answer first.
 - What a screen reader says when the cursor moves to another line can depend on the key. These have been tried, all in normal mode:
-  - Orca in GNOME Terminal reads the new line after `Down`. After `j`, it only says "j".
+  - Orca in GNOME Terminal reads the new line after `Down`, and since commit df47b571 of [osc508/vte](https://github.com/osc508/vte) also after `j` and `k`. After `h` and `l` it reads the character. While `j` is held down, it reads the first two lines and the one where the cursor stops. In earlier builds, Orca only says the key.
+  - After `Ctrl+F`, Orca reads the right line and then one more line of the same page. Earlier builds only got that other line.
   - VoiceOver in Ghostty reads the new line after `Down`. A plain `j` or `k` hasn't been tried with it. After jumps with a count, such as `28j`, an earlier version of the proof of concept in an earlier Ghostty only got a word of the new line, or nothing. An experimental Ghostty that isn't published read the whole line each time.
   - NVDA, JAWS and Narrator in Windows Terminal read the new line after `Down` and `Up`. NVDA only says "j" after a plain `j`, and "k" after `k`. JAWS makes a sound as short as a letter's name, and its speech history has no line. Narrator read the line after the first `j`, but not after the second one or after `k`.
   - NVDA once read the old line after the first `Down`, in one of three recordings. The likely cause is that the cursor hadn't moved yet when NVDA looked, as Helix ran on another machine.
