@@ -15,7 +15,11 @@ Notes on the proof of concept in the `osc508` branch of [osc508/helix](https://g
 - Only 16 KiB of text fits in an element. If the visible lines are longer, the ones furthest from the cursor are left out. A single line that's longer is sent in parts of 4096 characters, and only the part with the cursor in it.
 - Two items with the same text in a picker both get read, but only the first can be chosen with an action.
 - Suspending Helix sometimes takes a second longer, because its input reader can get the terminal's last answer first.
-- What a screen reader says when the cursor moves to another line can depend on the key. Only these have been tried, all in normal mode:
+- What a screen reader says when the cursor moves to another line can depend on the key. These have been tried, all in normal mode:
   - Orca in GNOME Terminal reads the new line after `Down`. After `j`, it only says "j".
   - VoiceOver in Ghostty reads the new line after `Down`. A plain `j` or `k` hasn't been tried with it. After jumps with a count, such as `28j`, an earlier version of the proof of concept in an earlier Ghostty only got a word of the new line, or nothing. An experimental Ghostty that isn't published read the whole line each time.
-  - NVDA, JAWS and Narrator haven't been tried with Helix yet.
+  - NVDA, JAWS and Narrator in Windows Terminal read the new line after `Down` and `Up`. NVDA only says "j" after a plain `j`, and "k" after `k`. JAWS makes a sound as short as a letter's name, and its speech history has no line. Narrator read the line after the first `j`, but not after the second one or after `k`.
+  - NVDA once read the old line after the first `Down`, in one of three recordings. The likely cause is that the cursor hadn't moved yet when NVDA looked, as Helix ran on another machine.
+- After `w`, NVDA and JAWS say the word and "selected". Narrator only says "w".
+- When a file is opened, NVDA reads the cursor's line, Narrator reads all the visible text and JAWS only says "Contains text".
+- Windows' own `ssh` passes OSC 508 on in both directions. That's how Helix was tried with the Windows screen readers: it ran in Linux, and Windows Terminal connected to it. The Windows Terminal was built from commit 6bb231aa9 of [osc508/windows-terminal](https://github.com/osc508/windows-terminal).
