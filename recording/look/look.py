@@ -115,8 +115,11 @@ def windows(exe):
         if not (exe.parent / f.name).exists(): shutil.copy(f, exe.parent)
     names = "black red green yellow blue purple cyan white".split(); names += ["bright" + n.title() for n in names]
     f = exe.parent / "settings/settings.json"; f.parent.mkdir(exist_ok=True); (exe.parent / ".portable").touch()
-    f.write_text(json.dumps({"theme": "dark", "confirmCloseAllTabs": False, "schemes": [{"name": NAME, "background": GROUND, "foreground": TEXT, "cursorColor": TEXT, "selectionBackground": SELECTED, **dict(zip(names, COLORS))}],
-        "profiles": {"defaults": {"colorScheme": NAME, "font": {"face": FONT, "size": WINDOWS}, "intenseTextStyle": "bold", "adjustIndistinguishableColors": "never", "opacity": 100, "useAcrylic": False}}}, indent=1), encoding="utf-8")
+    # From the second start on, Windows Terminal takes the profiles that it made itself as deleted when settings.json doesn't list them. With none left
+    # it falls back to its own look. So it forgets what it made, and there's always one profile of ours.
+    (f.parent / "state.json").unlink(missing_ok=True); ours = "{05080508-0508-4508-8508-050805080508}"
+    f.write_text(json.dumps({"defaultProfile": ours, "theme": "dark", "confirmCloseAllTabs": False, "schemes": [{"name": NAME, "background": GROUND, "foreground": TEXT, "cursorColor": TEXT, "selectionBackground": SELECTED, **dict(zip(names, COLORS))}],
+        "profiles": {"defaults": {"colorScheme": NAME, "font": {"face": FONT, "size": WINDOWS}, "intenseTextStyle": "bold", "adjustIndistinguishableColors": "never", "opacity": 100, "useAcrylic": False}, "list": [{"guid": ours, "name": "Demo", "commandline": "cmd.exe"}]}}, indent=1), encoding="utf-8")
     return []
 
 if __name__ == "__main__":
