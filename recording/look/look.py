@@ -87,11 +87,11 @@ def linux(term, cmd, more):
         part = lambda n, c: f"[{n}]\nColor={','.join(map(str, rgb(c)))}\n\n"
         f.write_text(f"[General]\nDescription={NAME}\nOpacity=1\n\n" + "".join(part(n + s, c) for s in ("", "Intense", "Faint") for n, c in (("Background", GROUND), ("Foreground", TEXT)))
                      + "".join(part(f"Color{i % 8}{'Intense' * (i > 7)}", c) for i, c in enumerate(COLORS)))
-        dark = data / "konsole/dark.qss"; dark.write_text(f"QMainWindow, QToolBar, QToolButton, QTabBar, QMenu, QMenuBar {{ background: {GROUND}; color: {TEXT}; border: none; }}")  # the toolbar, which is light otherwise
         look = {"ColorScheme": NAME, "Font": f"{FONT},{LINUX:g}", "TerminalColumns": COLUMNS, "TerminalRows": ROWS, "UseCustomCursorColor": "true", "CustomCursorColor": TEXT,
                 "CustomCursorTextColor": GROUND, "BoldIntense": "true", "ScrollBarPosition": 2}
         i = cmd.index("-e"); own = [x for x in cmd[1:i] if x != "-p" and not x.startswith(("TerminalColumns", "TerminalRows"))]
-        return [cmd[0], "-stylesheet", str(dark), *own, *(x for k, v in look.items() for x in ("-p", f"{k}={v}")), *cmd[i:]], more
+        # its toolbar is light, and nobody uses it in a demo
+        return [cmd[0], "--hide-toolbars", *own, *(x for k, v in look.items() for x in ("-p", f"{k}={v}")), *cmd[i:]], more
     if term == "gnome-terminal":  # its settings come from a file in the session's own folder instead of its defaults
         profile = {"use-theme-colors": "false", "background-color": f"'{GROUND}'", "foreground-color": f"'{TEXT}'", "palette": str(COLORS), "bold-color-same-as-fg": "true", "bold-is-bright": "false",
                    "cursor-colors-set": "true", "cursor-background-color": f"'{TEXT}'", "cursor-foreground-color": f"'{GROUND}'",
