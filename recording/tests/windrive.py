@@ -2,7 +2,7 @@
 writes what the screen reader said after each. NVDA is read from its log, JAWS from its speech history, Narrator only by ear."""
 import ctypes, datetime, json, math, pathlib, re, struct, subprocess, sys, time
 from ctypes import wintypes
-D = pathlib.Path.home() / "osc508"; M = D / "matrix"; sys.path.insert(0, str(M)); from steps import STEPS
+D = pathlib.Path.home() / "osc508"; M = D / "matrix"; sys.path.insert(0, str(M)); from steps import STEPS; import look
 reader, prog = sys.argv[1:3]; U = ctypes.windll.user32; EXE = str(D / "t4/terminal-0.0.1.0/WindowsTerminal.exe"); out = open(M / "out.txt", "w", encoding="utf-8", buffering=1)
 now = lambda: datetime.datetime.now(datetime.timezone.utc).isoformat()
 VK = {"up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27, "return": 13, "tab": 9, "esc": 27, "space": 32, "bs": 8}
@@ -69,6 +69,7 @@ ctypes.windll.kernel32.SetThreadExecutionState(0x80000003); U.SetProcessDPIAware
 for w in windows(): U.PostMessageW(w, 0x10, 0, 0)
 time.sleep(2); mark(); time.sleep(.5); before = windows(); L = {"nvda": Nvda, "jaws": Jaws, "narrator": Ear}[reader](); py = sys.executable.replace("pythonw", "python")
 (M / "go.cmd").write_text(f'@set PYTHONUTF8=1\r\n@"{py}" "{M}\\launch.py" {prog} 3\r\n')
+look.windows(EXE)  # the one look of every demo video
 subprocess.Popen([EXE, "-w", "new", "--title", prog, "--suppressApplicationTitle", "cmd", "/c", str(M / "go.cmd")]); end = time.monotonic() + 25
 while not (new := windows() - before) and time.monotonic() < end: time.sleep(.02)
 h = new.pop(); print("WINDOW", now(), file=out); U.SetWindowPos(h, 0, -7, 0, 814, 560, 0x40); tap(0xFF); U.SetForegroundWindow(h); U.SetCursorPos(799, 599); rows = []; T0 = t0 = time.monotonic()

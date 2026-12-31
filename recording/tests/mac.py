@@ -29,7 +29,8 @@ def press(k):
     front()
     if k[:2] == "c-": script(f'tell application "System Events" to keystroke "{k[2:]}" using control down')
     else: script('tell application "System Events" to ' + (f"key code {CODES[k]}" if k in CODES else f'keystroke "{k}"'))
-r = run.Runner(term, front=True); s = r.dir / "go.sh"
+sys.path.insert(0, str(D.parent / "look")); import look  # the one look of every demo video
+r = run.Runner(term, front=True); look.mac(r); s = r.dir / "go.sh"
 s.write_text(f"#!/bin/sh\nexport PATH={os.path.dirname(shutil.which('node'))}:/opt/homebrew/bin:/usr/bin:/bin\nexec {sys.executable} {D}/launch.py {prog} {10 if term == 'box' else 5}\n"); s.chmod(0o755)
 try:
     drop = subprocess.Popen([D / "backdrop", *map(str, (X - 2, Y - 2, W + 4, H + 4))], stdout=subprocess.PIPE, text=True); drop.stdout.readline()

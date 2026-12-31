@@ -35,6 +35,28 @@ Everything runs on a Mac with ffmpeg and Python 3.10 or later, and expects the
 osc508 repositories next to each other, as `NAME-osc508`, with the programs
 built.
 
+## The look
+
+Every demo looks the same on every system: Darkstar's colours, and JetBrains
+Mono at the same size in the finished picture, in every terminal. All the
+values are in `../look/look.py` and nowhere else, so change them there.
+
+`mac.py`, `lindrive.py` and `windrive.py` call `look.mac`, `look.linux` and
+`look.windows`, which give each terminal its settings. A copy of these scripts
+has to keep those calls. Don't set colours or a font anywhere else, and don't
+make the text bigger with keys.
+
+- The letters are 22 points in the Mac's picture of 1200, 13.2 in the 960 of
+  Linux, and 11 in the 800 of Windows. The website shows every video equally
+  wide, so they come out equally big.
+- Nobody's own terminal settings change, and no font is installed. The font is
+  in `../look/fonts`, under the licence there. On the Mac, kitty, iTerm2 and Box
+  can use it until the next logout. In the Windows VM, `look.py` and the `.ttf`
+  files go next to `windrive.py`.
+- Look at the first take of every new combination: the background is a very
+  dark teal, `#05181d`. A check that looks for colours or for darkness in the
+  picture may need new limits.
+
 ## macOS
 
 Build the small tools first:

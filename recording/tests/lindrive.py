@@ -15,7 +15,8 @@ def cmdline():
         return [p + "/bin/konsole", "--separate", "--nofork", "-p", "TerminalColumns=100", "-p", "TerminalRows=24", "-e", *launch], {"XDG_DATA_DIRS": f"{p}/share:/usr/local/share:/usr/share", "LD_LIBRARY_PATH": p + "/lib64", "QT_QPA_PLATFORM": "wayland", "QT_ACCESSIBILITY": "1", "QT_LINUX_ACCESSIBILITY_ALWAYS_ON": "1"}
     e = {"GSETTINGS_BACKEND": "memory", "XDG_DATA_DIRS": f"{H}/out/gt/share:/usr/local/share:/usr/share", "LD_LIBRARY_PATH": H + "/out/vte/lib64"}
     return ["bash", str(T / "gt.sh"), *launch], e
-cmd, more = cmdline()
+sys.path.insert(0, str(T.parent / "look")); import look  # the one look of every demo video
+cmd, more = look.linux(term, *cmdline())
 sys.argv = ["drive", str(OUT / "take.mkv"), "480", "286", "960", "540", "", *cmd]
 head, tail = src.split('log = open(os.environ["OUT"] + "/keys.txt", "w")')
 head = head.replace("app = subprocess.Popen(cmd,", "app = subprocess.Popen(cmd, env={**os.environ, **more},").replace("time.time() < since + 12", "time.time() < since + 14")

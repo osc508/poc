@@ -107,7 +107,7 @@ def record(name, accept):
     try:
         print(f"== {name}", flush=True)
         if system == "windows":  # Windows has its own copies of the scripts
-            up = [TOOLS / f for f in ("launch.py", "steps.py", "windrive.py", "fake_model.py") if (TOOLS / f).exists()]
+            up = [TOOLS / f for f in ("launch.py", "steps.py", "windrive.py", "fake_model.py") if (TOOLS / f).exists()] + [HERE / "look/look.py", *(HERE / "look/fonts").glob("*.ttf")]
             subprocess.run([REPOS / "windows-vm/tools/up", *up, "henry@127.0.0.1:osc508/matrix/"], check=True)
         subprocess.run({"macos": ["./mac.sh", f"{terminal} {program}"], "linux": ["./linux.sh", terminal, program], "windows": [sys.executable, "win.py", reader, program, terminal]}[system], cwd=TOOLS)
         if not (take / "video.mp4").exists() or not (take / "result.json").exists(): return print(f"{name}: nothing was filmed, so the latest demo stays as it was")

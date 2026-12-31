@@ -43,7 +43,7 @@ time.sleep(2); press("Shift"); time.sleep(1.5)
 app = subprocess.Popen(cmd, stdout=open(os.environ["OUT"] + "/app.log", "w"), stderr=subprocess.STDOUT)
 pipe = Gst.parse_launch(
     f"matroskamux name=m ! filesink location={out} "
-    f"pipewiresrc path={node[0]} do-timestamp=true keepalive-time=33 ! videoconvert ! video/x-raw,format=I420 ! queue max-size-time=0 max-size-bytes=0 max-size-buffers=0 ! jpegenc quality=97 ! m. "
+    f"pipewiresrc path={node[0]} do-timestamp=true keepalive-time=33 ! videoconvert ! video/x-raw,format=I420,colorimetry=(string)1:4:0:0 ! queue max-size-time=0 max-size-bytes=0 max-size-buffers=0 ! jpegenc quality=97 ! m. "
     "pulsesrc device=demo.monitor do-timestamp=true ! audio/x-raw,rate=48000,channels=2 ! audiorate tolerance=20000000 ! queue max-size-time=0 max-size-bytes=0 max-size-buffers=0 ! audioconvert ! level name=l interval=50000000 ! flacenc ! m. ")
 pipe.set_state(Gst.State.PLAYING)
 start = time.time()
